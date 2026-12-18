@@ -1007,7 +1007,7 @@ $("btnSpritesRemove").addEventListener("click",async()=>{
    usuário selecionar arquivo nenhum. Se um arquivo não existir ou o fetch
    falhar (ex.: abrir via file://), segue com as fotinhas originais e o
    carregador local continua disponível. */
-const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png","Boosters.png"];
+const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png"];
 async function loadRepoSheets(){
   const files=[];
   await Promise.all(REPO_SHEETS.map(async name=>{
@@ -1018,6 +1018,21 @@ async function loadRepoSheets(){
       files.push(new File([blob],name,{type:blob.type||"image/png"}));
     }catch(e){/* sem fetch: fotinhas originais */}
   }));
+  /* Boosters.png veio em tiras por linha (boosters-row0..8.png): remonta a
+     sheet 4x9 num canvas e entrega como um arquivo só pro fatiador. */
+  try{
+    const rows=await Promise.all([0,1,2,3,4,5,6,7,8].map(async r=>{
+      const res=await fetch("boosters-row"+r+".png");
+      if(!res.ok)throw new Error("row "+r);
+      return createImageBitmap(await res.blob());
+    }));
+    const cv=document.createElement("canvas");
+    cv.width=rows[0].width;cv.height=rows[0].height*9;
+    const cx=cv.getContext("2d");
+    rows.forEach((img,r)=>cx.drawImage(img,0,r*rows[0].height));
+    const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+    if(blob)files.push(new File([blob],"Boosters.png",{type:"image/png"}));
+  }catch(e){/* sem tiras: packs ficam com a fotinha original */}
   if(files.length)await handleSpriteFiles(files);
 }
 
