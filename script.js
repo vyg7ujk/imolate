@@ -262,7 +262,108 @@ function matchSpriteFile(filename){
   }
   return [];
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey,normSpriteName,matchSpriteFile};
+
+/* ===== Sprite sheets do próprio usuário (locais): atlas =====
+   O usuário pode selecionar as sheets inteiras dele (Jokers.png etc.) no
+   navegador; aqui só ficam as posições factuais de grade (coluna/linha de
+   cada item), derivadas da ordem do catálogo e da grade visível das sheets.
+   Nenhuma imagem faz parte do projeto: o fatiamento é feito no navegador
+   dele, sobre o arquivo que ele selecionou, guardado no IndexedDB dele. */
+const JOKER_ATLAS_ROWS=[
+ "joker greedy_joker lusty_joker wrathful_joker gluttenous_joker jolly zany mad crazy droll",
+ "sly wily clever devious crafty credit_card half stencil four_fingers mime",
+ "ceremonial banner mystic_summit marble loyalty_card troubadour misprint dusk raised_fist chaos",
+ "blueprint steel_joker scary_face abstract delayed_grat ticket pareidolia golden even_steven odd_todd",
+ "wee business space stone seeing_double supernova card_sharp riff_raff bloodstone sock_and_buskin",
+ "8_ball fibonacci mr_bones astronomer matador burglar ring_master fortune_teller hit_the_road swashbuckler",
+ "flower_pot ride_the_bus shoot_the_moon scholar hack oops juggler gros_michel stuntman hanging_chad",
+ "drivers_license invisible cartomancer burnt throwback merry_andy idol brainstorm satellite glass",
+ "rough_gem arrowhead onyx_agate caino triboulet yorick chicot perkeo certificate bootstraps",
+ null,
+ "egg midas_mask blackboard runner ice_cream dna splash blue_joker sixth_sense constellation",
+ "hiker smeared green_joker superposition todo_list cavendish vagabond red_card madness square",
+ "seance acrobat vampire shortcut hologram drunkard baron cloud_9 rocket obelisk",
+ "faceless luchador photograph gift turtle_bean erosion reserved_parking mail to_the_moon hallucination",
+ "duo trio family order tribe lucky_cat baseball bull diet_cola trading",
+ "flash popcorn ramen selzer trousers campfire smiley ancient walkie_talkie castle"
+];
+const SHEET_DEFS={
+  jokers:{cols:10,rows:16,label:"Jokers"},
+  tarots:{cols:10,rows:6,label:"Tarots"},
+  vouchers:{cols:9,rows:4,label:"Vouchers"},
+  tags:{cols:6,rows:5,label:"Tags"},
+  blindchips:{cols:21,rows:31,label:"BlindChips"},
+  enhancers:{cols:7,rows:5,label:"Enhancers"},
+  editions:{cols:5,rows:1,label:"Editions"},
+  "8bitdeck":{cols:13,rows:4,label:"8BitDeck"},
+  stickers:{cols:5,rows:3,label:"Stickers"}
+};
+const ATLAS_CELLS={};
+function atlasPut(sheet,key,x,y){ATLAS_CELLS[key]={sheet:sheet,x:x,y:y};}
+JOKER_ATLAS_ROWS.forEach((row,y)=>{
+  if(!row)return;
+  row.split(" ").forEach((k,x)=>{atlasPut("jokers","j_"+k,x,y);});
+});
+DATA.TAROTS.forEach((c,i)=>atlasPut("tarots",c[0],i%10,Math.floor(i/10)));
+DATA.PLANETS.forEach((c,i)=>{
+  if(c[0]==="c_planet_x")atlasPut("tarots",c[0],8,2);
+  else if(c[0]==="c_ceres")atlasPut("tarots",c[0],7,2);
+  else if(c[0]==="c_eris")atlasPut("tarots",c[0],3,2);
+  else atlasPut("tarots",c[0],i,3);
+});
+DATA.SPECTRALS.forEach((c,i)=>{
+  if(c[0]==="c_soul")atlasPut("tarots",c[0],2,2);
+  else if(c[0]==="c_black_hole")atlasPut("tarots",c[0],9,3);
+  else if(i<10)atlasPut("tarots",c[0],i,4);
+  else atlasPut("tarots",c[0],i-10,5);
+});
+[["v_overstock_norm","v_overstock_plus"],["v_clearance_sale","v_liquidation"],
+ ["v_hone","v_glow_up"],["v_planet_merchant","v_planet_tycoon"],
+ ["v_tarot_merchant","v_tarot_tycoon"],["v_grabber","v_nacho_tong"],
+ ["v_wasteful","v_recyclomancy"],["v_blank","v_antimatter"]].forEach((pair,x)=>{
+  atlasPut("vouchers",pair[0],x,0);atlasPut("vouchers",pair[1],x,1);});
+[["v_reroll_surplus","v_reroll_glut"],["v_seed_money","v_money_tree"],
+ ["v_crystal_ball","v_omen_globe"],["v_telescope","v_observatory"],
+ ["v_magic_trick","v_illusion"],["v_hieroglyph","v_petroglyph"],
+ ["v_directors_cut","v_retcon"],["v_paint_brush","v_palette"]].forEach((pair,x)=>{
+  atlasPut("vouchers",pair[0],x,2);atlasPut("vouchers",pair[1],x,3);});
+[["tag_uncommon","tag_rare","tag_negative","tag_foil","tag_holo","tag_polychrome"],
+ ["tag_charm","tag_buffoon","tag_investment","tag_voucher","tag_top_up","tag_standard"],
+ ["tag_double","tag_coupon","tag_boss","tag_meteor","tag_ethereal","tag_orbital"],
+ ["tag_skip","tag_handy","tag_garbage","tag_juggle","tag_economy","tag_d_six"]
+].forEach((row,y)=>row.forEach((k,x)=>atlasPut("tags",k,x,y)));
+DATA.BLINDS.forEach((c,i)=>{
+  const fin={bl_final_heart:25,bl_final_bell:26,bl_final_acorn:27,bl_final_leaf:28,bl_final_vessel:29};
+  atlasPut("blindchips",c[0],0,fin[c[0]]!=null?fin[c[0]]:i+2);
+});
+[["m_bonus",1,1],["m_mult",2,1],["m_wild",3,1],["m_lucky",4,1],
+ ["m_steel",5,1],["m_glass",6,1],["m_stone",5,0],["m_gold",6,0]
+].forEach(a=>atlasPut("enhancers",a[0],a[1],a[2]));
+const EDITION_CELLS={Foil:[1,0],Holographic:[2,0],Polychrome:[3,0]};
+const SEAL_CELLS={Purple:[4,4],Red:[5,4],Blue:[6,4],Gold:[2,0]};
+function sheetKindForFile(filename){
+  const base=String(filename||"").split(/[\\/]/).pop()
+    .replace(/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i,"")
+    .replace(/@\dx$/i,"").replace(/\s*\(\d+\)$/,"");
+  const norm=normSpriteName(base);
+  return SHEET_DEFS[norm]?norm:null;
+}
+function atlasCellFor(key){return ATLAS_CELLS[key]||null;}
+function deckCellFor(name){
+  const m=String(name||"").match(/(Ace|King|Queen|Jack|10|[2-9]) of (Spades|Hearts|Diamonds|Clubs)/);
+  if(!m)return null;
+  const ranks=["2","3","4","5","6","7","8","9","10","Jack","Queen","King","Ace"];
+  const suits={Hearts:0,Clubs:1,Diamonds:2,Spades:3};
+  return {sheet:"8bitdeck",x:ranks.indexOf(m[1]),y:suits[m[2]]};
+}
+function sheetSliceStyle(sheet,x,y){
+  const d=SHEET_DEFS[sheet];if(!d)return "";
+  const px=d.cols>1?(x/(d.cols-1))*100:0;
+  const py=d.rows>1?(y/(d.rows-1))*100:0;
+  return "background-size:"+(d.cols*100)+"% "+(d.rows*100)+"%;background-position:"+px+"% "+py+"%;";
+}
+
+if(typeof module!=="undefined"&&module.exports)module.exports={pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey,normSpriteName,matchSpriteFile,SHEET_DEFS,ATLAS_CELLS,sheetKindForFile,atlasCellFor,deckCellFor,sheetSliceStyle,EDITION_CELLS,SEAL_CELLS};
 
 
 /* ===== Interface ===== */
@@ -503,15 +604,34 @@ function itemIcon(item){
 /* Sprites locais do usuário: itemKey -> object URL (blob do IndexedDB).
    Onde houver sprite correspondente, ele substitui a fotinha original. */
 const userSprites=new Map();
+const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuário
+function sheetSliceHtml(cell,cls){
+  const url=cell?userSheets.get(cell.sheet):null;
+  if(!url)return "";
+  return `<span class="${cls}" role="img" style="background-image:url(&quot;${url}&quot;);${sheetSliceStyle(cell.sheet,cell.x,cell.y)}"></span>`;
+}
 function artFor(item){
   const url=item&&item.key?userSprites.get(item.key):null;
   if(url)return `<img class="user-sprite" src="${url}" alt="${esc(item.name||item.key)}">`;
+  if(item&&(item.set==="Base"||item.set==="Enhanced")){
+    const deck=sheetSliceHtml(deckCellFor(item.name),"sheet-sprite");
+    if(deck){
+      const enh=item.key?sheetSliceHtml(atlasCellFor(item.key),"sheet-overlay"):"";
+      return deck+enh;
+    }
+  }
+  const slice=item&&item.key?sheetSliceHtml(atlasCellFor(item.key),"sheet-sprite"):"";
+  if(slice)return slice;
   return itemIcon(item);
 }
 function tileArt(c){
-  const ed=c.edition?" edition-"+c.edition.toLowerCase():"";
-  const seal=c.seal?`<span class="seal-dot seal-${c.seal.toLowerCase()}" title="${esc(c.seal)} Seal"></span>`:"";
-  return `<span class="tile-art${ed}">${artFor(c)}${seal}</span>`;
+  const edCell=c.edition&&EDITION_CELLS[c.edition]?{sheet:"editions",x:EDITION_CELLS[c.edition][0],y:EDITION_CELLS[c.edition][1]}:null;
+  const edOverlay=edCell?sheetSliceHtml(edCell,"sheet-overlay"):"";
+  const ed=c.edition&&!edOverlay?" edition-"+c.edition.toLowerCase():"";
+  const sealCell=c.seal&&SEAL_CELLS[c.seal]?{sheet:"enhancers",x:SEAL_CELLS[c.seal][0],y:SEAL_CELLS[c.seal][1]}:null;
+  const sealOverlay=sealCell?sheetSliceHtml(sealCell,"sheet-overlay seal-overlay"):"";
+  const seal=sealOverlay||(c.seal?`<span class="seal-dot seal-${c.seal.toLowerCase()}" title="${esc(c.seal)} Seal"></span>`:"");
+  return `<span class="tile-art${ed}">${artFor(c)}${edOverlay}${seal}</span>`;
 }
 
 /* desbloqueios */
@@ -800,12 +920,21 @@ async function loadUserSprites(){
     const rows=await spriteTx("readonly",store=>store.getAll());
     for(const row of rows||[]){
       if(!row||!row.key||!row.blob)continue;
+      if(row.key.startsWith("sheet:")){
+        const kind=row.key.slice(6);
+        const oldSheet=userSheets.get(kind);
+        if(oldSheet)URL.revokeObjectURL(oldSheet);
+        userSheets.set(kind,URL.createObjectURL(row.blob));
+        continue;
+      }
       const old=userSprites.get(row.key);
       if(old)URL.revokeObjectURL(old);
       userSprites.set(row.key,URL.createObjectURL(row.blob));
     }
-    if(userSprites.size){
-      setSpriteStatus(userSprites.size+" sprite(s) seu(s) carregado(s) neste navegador, substituindo as fotinhas originais onde há correspondência.");
+    if(userSprites.size||userSheets.size){
+      setSpriteStatus((userSprites.size?userSprites.size+" sprite(s) individual(is) ":"")+
+        (userSheets.size?userSheets.size+" sheet(s) ("+[...userSheets.keys()].map(k=>SHEET_DEFS[k]?SHEET_DEFS[k].label:k).join(", ")+") ":"")+
+        "carregado(s) neste navegador, substituindo as fotinhas originais onde há correspondência.");
       refreshSpriteViews();
     }
   }catch(e){/* sem IndexedDB: segue só com as fotinhas originais */}
@@ -814,8 +943,17 @@ async function handleSpriteFiles(fileList){
   const files=[...(fileList||[])].filter(f=>
     (f.type&&f.type.startsWith("image/"))||/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(f.name));
   if(!files.length){setSpriteStatus("Nenhuma imagem encontrada na seleção.");return;}
-  const matched=[],unmatched=[],records=[];
+  const matched=[],unmatched=[],records=[],sheetNames=[];
   for(const file of files){
+    const kind=sheetKindForFile(file.name);
+    if(kind){
+      matched.push(file.name);sheetNames.push(SHEET_DEFS[kind].label);
+      records.push({key:"sheet:"+kind,blob:file});
+      const oldSheet=userSheets.get(kind);
+      if(oldSheet)URL.revokeObjectURL(oldSheet);
+      userSheets.set(kind,URL.createObjectURL(file));
+      continue;
+    }
     const keys=matchSpriteFile(file.name);
     if(!keys.length){unmatched.push(file.name);continue;}
     matched.push(file.name);
@@ -834,7 +972,8 @@ async function handleSpriteFiles(fileList){
     (persisted?" e salva(s) neste navegador.":" (não foi possível salvar neste navegador; vale só nesta aba).");
   if(unmatched.length)msg+=" Sem correspondência pelo nome: "+
     unmatched.slice(0,8).join(", ")+(unmatched.length>8?" e mais "+(unmatched.length-8):"")+".";
-  msg+=" Total de sprites locais: "+userSprites.size+".";
+  if(sheetNames.length)msg+=" Sheet(s) fatiada(s) localmente: "+sheetNames.join(", ")+".";
+  msg+=" Total: "+userSprites.size+" sprite(s) individual(is), "+userSheets.size+" sheet(s).";
   setSpriteStatus(msg);
 }
 $("btnSpritesFiles").addEventListener("click",()=>$("spriteFilesInput").click());
@@ -844,6 +983,8 @@ $("spriteFolderInput").addEventListener("change",e=>{handleSpriteFiles(e.target.
 $("btnSpritesRemove").addEventListener("click",async()=>{
   for(const url of userSprites.values())URL.revokeObjectURL(url);
   userSprites.clear();
+  for(const url of userSheets.values())URL.revokeObjectURL(url);
+  userSheets.clear();
   try{await spriteTx("readwrite",store=>store.clear());}catch(e){}
   refreshSpriteViews();
   setSpriteStatus("Sprites locais removidos. Voltaram as fotinhas originais.");

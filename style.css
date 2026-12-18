@@ -68,6 +68,12 @@ button.primario{background:#555}
 /* sprite local do usuário (IndexedDB), substituindo a fotinha original */
 .tile-art img.user-sprite{width:100%;height:100%;display:block;object-fit:contain;image-rendering:pixelated}
 .mini-icon img,.pack-icon img{width:100%;height:100%;display:block;object-fit:contain;image-rendering:pixelated}
+/* fatia de sprite sheet local do usuário (background-position sobre o arquivo dele) */
+.sheet-sprite{display:block;width:100%;height:100%;background-repeat:no-repeat;image-rendering:pixelated}
+.sheet-overlay{position:absolute;inset:0;z-index:2;display:block;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
+.tile-art .sheet-sprite{position:absolute;inset:0}
+.mini-icon .sheet-sprite,.pack-icon .sheet-sprite{width:100%;height:100%}
+.edition-negative .sheet-sprite{filter:invert(.92) hue-rotate(180deg) saturate(1.25)}
 .sprites-locais summary{cursor:pointer;font-weight:700;font-size:16px}
 .sprites-locais .explicacao{margin-top:10px}
 .sprites-locais code{background:#1a1a1a;border:1px solid var(--borda);border-radius:4px;padding:0 5px;font-size:.92em}
