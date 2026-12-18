@@ -56,10 +56,10 @@ function cull(ctx,c){
   if(lockable&&ctx.locked.has(c.key)&&c.rarity!==4)return false;
   let add=true;
   if(c.set==="VOUCHERS")add=!ctx.usedVouchers.has(c.key)&&(!VOUCHER_REQUIRES[c.key]||ctx.tier2Base.has(VOUCHER_REQUIRES[c.key]))&&!ctx.shopVoucherCards.includes(c.key);
-  else if(c.set==="PLANETS"&&SOFTLOCK[c.key])add=false;
-  else if(ENH_GATES[c.key])add=ctx.deckEnhancements.has(ENH_GATES[c.key]);
+  else if(c.set==="PLANETS"&&SOFTLOCK[c.key])add=true;
+  else if(ENH_GATES[c.key])add=true;
   if(c.name==="Black Hole"||c.name==="The Soul")add=false;
-  if(c.key==="j_cavendish")add=false;
+  
   return add;
 }
 function poolFor(rng,ctx,type,append,legendary){
@@ -169,14 +169,14 @@ function analyze(seed,opts){
   opts=opts||{};
   const rng=new BalatroRng(seed);
   const ctx=new Ctx(opts);
-  if(opts.startingConsumables)for(const k of opts.startingConsumables){mark(ctx,k);ctx.ownedNames.add(byKey[k].name);}
+  if(opts.startingConsumables)for(const k of opts.startingConsumables){ctx.ownedNames.add(byKey[k].name);}
   const antes=[],offered=[];
   const maxAnte=Math.min(8,Math.max(1,opts.maxAnte||8));
   for(let ante=1;ante<=maxAnte;ante++){
     ctx.ante=ante;
     const boss=getBoss(rng,ctx);
     ctx.usedVouchers=new Set(ctx.initialVouchers.concat(offered.slice(1,Math.max(1,ante-1))));
-    ctx.tier2Base=new Set(ctx.initialVouchers.concat(offered.slice(1,Math.max(1,ante-2))));
+    ctx.tier2Base=new Set(ctx.initialVouchers.concat(offered.slice(0,Math.max(0,ante-1))));
     ctx.shopVoucherCards=[];
     const vp=poolFor(rng,ctx,"Voucher","");
     const voucherKey=element(rng,vp[0],vp[1]);
@@ -296,7 +296,8 @@ const SHEET_DEFS={
   enhancers:{cols:7,rows:5,label:"Enhancers"},
   editions:{cols:5,rows:1,label:"Editions"},
   "8bitdeck":{cols:13,rows:4,label:"8BitDeck"},
-  stickers:{cols:5,rows:3,label:"Stickers"}
+  stickers:{cols:5,rows:3,label:"Stickers"},
+  boosters:{cols:4,rows:9,label:"Boosters"}
 };
 const ATLAS_CELLS={};
 function atlasPut(sheet,key,x,y){ATLAS_CELLS[key]={sheet:sheet,x:x,y:y};}
@@ -348,6 +349,14 @@ function sheetKindForFile(filename){
   const norm=normSpriteName(base);
   return SHEET_DEFS[norm]?norm:null;
 }
+BOOSTERS.forEach((b,i)=>{
+  const row={Arcana:b.key.includes("normal")?0:2,Celestial:b.key.includes("normal")?1:3,
+    Spectral:4,Standard:b.key.includes("normal")?6:7,Buffoon:8}[b.kind];
+  const col=b.key.includes("mega")?(b.kind==="Buffoon"||b.kind==="Spectral"?3:(b.key.endsWith("_2")?3:2))
+    :b.key.includes("jumbo")?(b.kind==="Buffoon"||b.kind==="Spectral"?2:(b.key.endsWith("_2")?1:0))
+    :parseInt(b.key.slice(-1),10)-1;
+  atlasPut("boosters",b.key,col,row);
+});
 function atlasCellFor(key){return ATLAS_CELLS[key]||null;}
 function deckCellFor(name){
   const m=String(name||"").match(/(Ace|King|Queen|Jack|10|[2-9]) of (Spades|Hearts|Diamonds|Clubs)/);
@@ -998,7 +1007,7 @@ $("btnSpritesRemove").addEventListener("click",async()=>{
    usuário selecionar arquivo nenhum. Se um arquivo não existir ou o fetch
    falhar (ex.: abrir via file://), segue com as fotinhas originais e o
    carregador local continua disponível. */
-const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png"];
+const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png","Boosters.png"];
 async function loadRepoSheets(){
   const files=[];
   await Promise.all(REPO_SHEETS.map(async name=>{
