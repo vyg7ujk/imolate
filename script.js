@@ -1,5 +1,5 @@
 
-/* Imolate v2 — motor exato de seeds do Balatro 1.0.1o (implementação original).
+/* Imolate v2 — motor exato de seeds do Balatro 1.0.1f (implementação original).
    RNG: pseudohash/pseudoseed públicos + Tausworthe TW223 do LuaJIT
    (algoritmo do LuaJIT, licença MIT — adaptado aqui em JavaScript original).
    Tabelas de pools/ordem conferidas com a referência MIT Forkei/BalatroAI.
@@ -185,9 +185,9 @@ function analyze(seed,opts){
     const tags=[];
     for(let i=0;i<2;i++){const tp=poolFor(rng,ctx,"Tag","");const tk=element(rng,tp[0],tp[1]);
       tags.push(DATA.TAGS.find(t=>t[0]===tk)[1]);}
-    const queue=[];const shopCtx=ctx.cloneUsed();
+    const queue=[];
     const qn=Math.min(50,Math.max(1,(opts.cardsPerAnte&&opts.cardsPerAnte[ante-1])||12));
-    for(let i=0;i<qn;i++)queue.push(createShopCard(rng,shopCtx));
+    for(let i=0;i<qn;i++)queue.push(createShopCard(rng,ctx.cloneUsed()));
     const visits=ante===1?["Big","Boss"]:["Small","Big","Boss"];
     const shops=[];
     for(const visit of visits){
@@ -680,7 +680,7 @@ function parseCardsPerAnte(){
   return out;
 }
 function buildOutput(seed,deckName,antes){
-  const lines=["Seed: "+seed+"  Deck: "+deckName+"  Stake: White Stake  Version: 1.0.1o",""];
+  const lines=["Seed: "+seed+"  Deck: "+deckName+"  Stake: White Stake  Version: 1.0.1f",""];
   for(const an of antes){
     lines.push("==ANTE "+an.ante+"==");
     lines.push("Boss: "+an.boss);
