@@ -110,7 +110,7 @@ button.primario{background:#555}
 .mini-icon{display:inline-block;width:30px;height:40px;flex:0 0 auto;border-radius:5px;overflow:hidden;
   border:2.5px solid #fffdf5;background:#f5f0e1;box-shadow:0 1px 4px rgba(0,0,0,.5);vertical-align:middle}
 .mini-icon svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
-.pack-icon{display:inline-block;width:71px;height:95px;border-radius:6px;overflow:hidden;vertical-align:middle;
+.pack-icon{display:inline-block;width:142px;height:190px;border-radius:6px;overflow:hidden;vertical-align:middle;
   border:3px solid #fffdf5;background:#f5f0e1;box-shadow:0 2px 6px rgba(0,0,0,.5);margin-right:8px}
 .pack-icon svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
 .pacote{display:flex;align-items:center;margin:14px 0 8px}
