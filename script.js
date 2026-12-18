@@ -1044,10 +1044,15 @@ async function loadRepoSheets(){
     try{
       const res=await fetch("pack-"+b.key+".png");
       if(!res.ok)return;
-      const txt=(await res.text()).trim();
-      const bin=atob(txt);
-      const bytes=new Uint8Array(bin.length);
-      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const buf=new Uint8Array(await res.arrayBuffer());
+      const isPng=buf.length>4&&buf[0]===0x89&&buf[1]===0x50;
+      let bytes=buf;
+      if(!isPng){
+        const txt=new TextDecoder().decode(buf).trim();
+        const bin=atob(txt);
+        bytes=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      }
       packSprites.set(b.key,URL.createObjectURL(new Blob([bytes],{type:"image/png"})));
     }catch(e){}
   }));
