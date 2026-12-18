@@ -615,6 +615,10 @@ function itemIcon(item){
 const userSprites=new Map();
 const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuário
 function sheetSliceHtml(cell,cls){
+  if(cell&&cell.sheet==="boosters"){
+    const px=cell.x/(4-1)*100;
+    return `<span class="${cls}" role="img" style="background-image:url(&quot;boosters-row${cell.y}.png&quot;);background-size:400% 100%;background-position:${px}% 0%;"></span>`;
+  }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
   return `<span class="${cls}" role="img" style="background-image:url(&quot;${url}&quot;);${sheetSliceStyle(cell.sheet,cell.x,cell.y)}"></span>`;
