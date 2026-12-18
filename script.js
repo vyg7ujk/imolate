@@ -355,7 +355,7 @@ BOOSTERS.forEach((b,i)=>{
   const col=b.key.includes("mega")?(b.kind==="Buffoon"||b.kind==="Spectral"?3:(b.key.endsWith("_2")?3:2))
     :b.key.includes("jumbo")?(b.kind==="Buffoon"||b.kind==="Spectral"?2:(b.key.endsWith("_2")?1:0))
     :parseInt(b.key.slice(-1),10)-1;
-  atlasPut("boosters",b.key,col,row);
+  atlasPut("boosters",b.key,col,row);ATLAS_CELLS[b.key].key=b.key;
 });
 function atlasCellFor(key){return ATLAS_CELLS[key]||null;}
 function deckCellFor(name){
@@ -616,8 +616,7 @@ const userSprites=new Map();
 const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuário
 function sheetSliceHtml(cell,cls){
   if(cell&&cell.sheet==="boosters"){
-    const px=cell.x/(4-1)*100;
-    return `<span class="${cls}" role="img" style="background-image:url(&quot;boosters-row${cell.y}.png&quot;);background-size:400% 100%;background-position:${px}% 0%;"></span>`;
+    return `<img class="user-sprite" src="pack-${cell.key}.png" alt="">`;
   }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
