@@ -11,6 +11,7 @@ Ferramenta no navegador para analisar uma seed de **Balatro** ante por ante e ca
 - **Seletor de desbloqueios** dos 150 jokers e 32 vouchers, salvo no navegador. Ajuste ao seu perfil: item bloqueado sorteado é redesenhado no mesmo slot, como no jogo.
 - **IA evolutiva** que busca seeds reais de 8 caracteres por objetivo exato: The Soul/lendário, Perkeo, joker-alvo na loja do ante 1, raro, espectral na loja Ghost ou voucher-alvo.
 - **Biblioteca de seeds** salva no navegador, com busca e exportação.
+- **Sprites locais do usuário** (opcional): em “Usar meus sprites (local)”, imagens do próprio usuário são casadas com os itens pelo nome do arquivo (ex.: `j_blueprint.png`, `blueprint.png` ou `Blueprint.png`) e substituem as fotinhas originais onde há correspondência. Ficam salvas só no navegador dele (IndexedDB), nunca são enviadas a servidor nenhum e não fazem parte do projeto/repo; o botão “Remover meus sprites” volta às fotinhas originais.
 
 ## Premissas da rota
 

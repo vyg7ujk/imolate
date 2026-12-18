@@ -205,7 +205,64 @@ function analyze(seed,opts){
   return antes;
 }
 function fmtCard(c){return (c.edition?c.edition+" ":"")+c.name+(c.seal?" ("+c.seal+" Seal)":"")+(c.spawns?" → "+c.spawns.name:"");}
-if(typeof module!=="undefined"&&module.exports)module.exports={pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey};
+
+/* ===== Sprites do próprio usuário (locais): casamento por nome de arquivo =====
+   Nenhum asset do Balatro/The Soul faz parte do projeto. Se o usuário
+   carregar imagens dele no navegador, cada arquivo é casado com um item do
+   catálogo pelo nome normalizado (sem extensão, minúsculas, espaços,
+   underscores e hífens equivalentes): "j_blueprint.png", "blueprint.png" e
+   "Blueprint.png" casam com Blueprint. As imagens ficam só no navegador
+   dele (IndexedDB) e nunca são enviadas a servidor nenhum. */
+function normSpriteName(s){
+  return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g,"");
+}
+const SPRITE_CATALOG=[];
+for(const set of ["JOKERS","TAROTS","PLANETS","SPECTRALS","VOUCHERS","ENHANCEMENTS","BLINDS","TAGS"])
+  for(const c of DATA[set])SPRITE_CATALOG.push({key:c[0],name:c[1]});
+for(const b of BOOSTERS)SPRITE_CATALOG.push({key:b.key,name:b.name});
+let _spriteIndex=null;
+function spriteIndex(){
+  if(_spriteIndex)return _spriteIndex;
+  const tiers=[new Map(),new Map(),new Map()]; // chave exata, nome exato, variantes
+  const add=(tier,norm,entry)=>{
+    if(!norm)return;
+    if(!tiers[tier].has(norm))tiers[tier].set(norm,[]);
+    const arr=tiers[tier].get(norm);
+    if(!arr.some(e=>e.key===entry.key))arr.push(entry);
+  };
+  for(const e of SPRITE_CATALOG){
+    add(0,normSpriteName(e.key),e);
+    add(1,normSpriteName(e.name),e);
+    const noPrefix=e.key.replace(/^[a-z]+_/,"");
+    add(2,normSpriteName(noPrefix),e);
+    add(2,normSpriteName(noPrefix.replace(/_\d+$/,"")),e);
+    const noThe=e.name.replace(/^the\s+/i,"");
+    add(2,normSpriteName(noThe),e);
+    add(2,normSpriteName(noThe.replace(/\s+(tag|pack)$/i,"")),e);
+  }
+  _spriteIndex=tiers;
+  return tiers;
+}
+/* Retorna as chaves dos itens que o arquivo representa ([] se nenhum ou
+   ambíguo). Pacotes com o mesmo nome (ex.: Arcana Pack ×4) retornam todas
+   as variantes, para o sprite valer em qualquer uma. */
+function matchSpriteFile(filename){
+  const base=String(filename||"").split(/[\\/]/).pop()
+    .replace(/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i,"")
+    .replace(/@\dx$/i,"").replace(/\s*\(\d+\)$/,"");
+  const norm=normSpriteName(base);
+  if(!norm)return [];
+  for(const tier of spriteIndex()){
+    const hits=tier.get(norm);
+    if(!hits||!hits.length)continue;
+    const names=new Set(hits.map(h=>h.name));
+    if(names.size>1)return []; // ambíguo entre itens diferentes
+    return hits.map(h=>h.key);
+  }
+  return [];
+}
+if(typeof module!=="undefined"&&module.exports)module.exports={pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey,normSpriteName,matchSpriteFile};
 
 
 /* ===== Interface ===== */
@@ -443,16 +500,24 @@ function itemIcon(item){
   iconCache.set(cacheKey,svg);
   return svg;
 }
+/* Sprites locais do usuário: itemKey -> object URL (blob do IndexedDB).
+   Onde houver sprite correspondente, ele substitui a fotinha original. */
+const userSprites=new Map();
+function artFor(item){
+  const url=item&&item.key?userSprites.get(item.key):null;
+  if(url)return `<img class="user-sprite" src="${url}" alt="${esc(item.name||item.key)}">`;
+  return itemIcon(item);
+}
 function tileArt(c){
   const ed=c.edition?" edition-"+c.edition.toLowerCase():"";
   const seal=c.seal?`<span class="seal-dot seal-${c.seal.toLowerCase()}" title="${esc(c.seal)} Seal"></span>`:"";
-  return `<span class="tile-art${ed}">${itemIcon(c)}${seal}</span>`;
+  return `<span class="tile-art${ed}">${artFor(c)}${seal}</span>`;
 }
 
 /* desbloqueios */
 function buildUnlocks(){
   const mk=(list,el,set)=>{el.innerHTML=list.map(c=>
-    `<label class="unlock"><input type="checkbox" data-key="${c[0]}" ${locked.has(c[0])?"":"checked"}><span class="mini-icon">${itemIcon({key:c[0],name:c[1],set:set,rarity:c[2]})}</span><span>${esc(c[1])}${c[4]?"":' <span class="tag-lock">bloqueado no perfil novo</span>'}</span></label>`).join("");};
+    `<label class="unlock"><input type="checkbox" data-key="${c[0]}" ${locked.has(c[0])?"":"checked"}><span class="mini-icon">${artFor({key:c[0],name:c[1],set:set,rarity:c[2]})}</span><span>${esc(c[1])}${c[4]?"":' <span class="tag-lock">bloqueado no perfil novo</span>'}</span></label>`).join("");};
   mk(DATA.JOKERS,$("unlockJokers"),"Joker");mk(DATA.VOUCHERS,$("unlockVouchers"),"Voucher");
   document.querySelectorAll(".unlock input").forEach(cb=>cb.addEventListener("change",()=>{
     if(cb.checked)locked.delete(cb.dataset.key);else locked.add(cb.dataset.key);
@@ -481,7 +546,7 @@ function cardTile(c,idx){
     ${tileArt(c)}
     <span class="tile-name">${esc(c.name)}</span>
     <span class="tile-meta">${esc(meta)}</span>
-    ${c.spawns?`<span class="tile-spawn"><span class="mini-icon">${itemIcon(c.spawns)}</span>→ ${esc(c.spawns.name)}</span>`:""}
+    ${c.spawns?`<span class="tile-spawn"><span class="mini-icon">${artFor(c.spawns)}</span>→ ${esc(c.spawns.name)}</span>`:""}
   </div>`;
 }
 function topoTile(item,cls,meta){
@@ -541,7 +606,7 @@ function analyzeAndRender(seed){
      <h4>Shop Queue</h4>
      <div class="fila">${an.queue.map((c,i)=>cardTile(c,i+1)).join("")}</div>
      ${an.shops.map(s=>`<h4>${s.visit} Shop — Packs</h4>`+
-       s.packs.map(p=>`<p class="pacote"><span class="pack-icon">${itemIcon({key:p.key,name:p.name,set:"Pack",kind:p.kind})}</span><strong>${esc(p.name)}:</strong></p><div class="fila">${p.contents.map(c=>cardTile(c)).join("")}</div>`).join("")).join("")}
+       s.packs.map(p=>`<p class="pacote"><span class="pack-icon">${artFor({key:p.key,name:p.name,set:"Pack",kind:p.kind})}</span><strong>${esc(p.name)}:</strong></p><div class="fila">${p.contents.map(c=>cardTile(c)).join("")}</div>`).join("")).join("")}
    </article>`).join("");
   applySearch(false);
 }
@@ -701,6 +766,89 @@ $("btnIaPausar").addEventListener("click",()=>{ia.paused=!ia.paused;
   $("btnIaPausar").textContent=ia.paused?"▶ Retomar":"⏸ Pausar";});
 $("btnIaParar").addEventListener("click",()=>{ia.running=false;ia.paused=false;});
 
+/* ===== Carregador local de sprites do usuário (IndexedDB) =====
+   As imagens ficam só neste navegador: nunca são enviadas a servidor
+   nenhum e não fazem parte do projeto/repo. */
+const SPRITE_DB="imolate-sprites",SPRITE_STORE="sprites";
+let spriteDbPromise=null;
+function spriteDb(){
+  if(!spriteDbPromise)spriteDbPromise=new Promise((resolve,reject)=>{
+    if(typeof indexedDB==="undefined"){reject(new Error("sem IndexedDB"));return;}
+    const req=indexedDB.open(SPRITE_DB,1);
+    req.onupgradeneeded=()=>{req.result.createObjectStore(SPRITE_STORE,{keyPath:"key"});};
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+  return spriteDbPromise;
+}
+function spriteTx(mode,fn){
+  return spriteDb().then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction(SPRITE_STORE,mode);
+    const req=fn(tx.objectStore(SPRITE_STORE));
+    tx.oncomplete=()=>resolve(req?req.result:undefined);
+    tx.onerror=()=>reject(tx.error);
+    tx.onabort=()=>reject(tx.error);
+  }));
+}
+function setSpriteStatus(msg){const el=$("spriteStatus");if(el)el.textContent=msg;}
+function refreshSpriteViews(){
+  buildUnlocks();
+  if(currentSeed)analyzeAndRender(currentSeed);
+}
+async function loadUserSprites(){
+  try{
+    const rows=await spriteTx("readonly",store=>store.getAll());
+    for(const row of rows||[]){
+      if(!row||!row.key||!row.blob)continue;
+      const old=userSprites.get(row.key);
+      if(old)URL.revokeObjectURL(old);
+      userSprites.set(row.key,URL.createObjectURL(row.blob));
+    }
+    if(userSprites.size){
+      setSpriteStatus(userSprites.size+" sprite(s) seu(s) carregado(s) neste navegador, substituindo as fotinhas originais onde há correspondência.");
+      refreshSpriteViews();
+    }
+  }catch(e){/* sem IndexedDB: segue só com as fotinhas originais */}
+}
+async function handleSpriteFiles(fileList){
+  const files=[...(fileList||[])].filter(f=>
+    (f.type&&f.type.startsWith("image/"))||/\.(png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(f.name));
+  if(!files.length){setSpriteStatus("Nenhuma imagem encontrada na seleção.");return;}
+  const matched=[],unmatched=[],records=[];
+  for(const file of files){
+    const keys=matchSpriteFile(file.name);
+    if(!keys.length){unmatched.push(file.name);continue;}
+    matched.push(file.name);
+    for(const key of keys)records.push({key:key,blob:file});
+  }
+  for(const rec of records){
+    const old=userSprites.get(rec.key);
+    if(old)URL.revokeObjectURL(old);
+    userSprites.set(rec.key,URL.createObjectURL(rec.blob));
+  }
+  let persisted=true;
+  try{await spriteTx("readwrite",store=>{for(const rec of records)store.put(rec);});}
+  catch(e){persisted=false;}
+  refreshSpriteViews();
+  let msg=matched.length+" imagem(ns) aplicada(s) como sprite local"+
+    (persisted?" e salva(s) neste navegador.":" (não foi possível salvar neste navegador; vale só nesta aba).");
+  if(unmatched.length)msg+=" Sem correspondência pelo nome: "+
+    unmatched.slice(0,8).join(", ")+(unmatched.length>8?" e mais "+(unmatched.length-8):"")+".";
+  msg+=" Total de sprites locais: "+userSprites.size+".";
+  setSpriteStatus(msg);
+}
+$("btnSpritesFiles").addEventListener("click",()=>$("spriteFilesInput").click());
+$("btnSpritesFolder").addEventListener("click",()=>$("spriteFolderInput").click());
+$("spriteFilesInput").addEventListener("change",e=>{handleSpriteFiles(e.target.files);e.target.value="";});
+$("spriteFolderInput").addEventListener("change",e=>{handleSpriteFiles(e.target.files);e.target.value="";});
+$("btnSpritesRemove").addEventListener("click",async()=>{
+  for(const url of userSprites.values())URL.revokeObjectURL(url);
+  userSprites.clear();
+  try{await spriteTx("readwrite",store=>store.clear());}catch(e){}
+  refreshSpriteViews();
+  setSpriteStatus("Sprites locais removidos. Voltaram as fotinhas originais.");
+});
+
 /* init */
 $("deckSelect").innerHTML=DECKS.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
 $("deckSelect").value="ghost";
@@ -709,4 +857,5 @@ const params=new URLSearchParams(location.search);
 if(params.get("deck")&&DECKS.some(d=>d.id===params.get("deck")))$("deckSelect").value=params.get("deck");
 const startSeed=normalizeSeed(params.get("seed")||"ALEEB");
 $("seedInput").value=startSeed;analyzeAndRender(startSeed);
+loadUserSprites();
 }

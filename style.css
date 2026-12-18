@@ -65,6 +65,12 @@ button.primario{background:#555}
 .tile-art{position:relative;display:block;height:140px;border-radius:11px;overflow:hidden;
   background:#f5f0e1;border:5px solid #fffdf5;box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.18)}
 .tile-art svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;image-rendering:pixelated}
+/* sprite local do usuário (IndexedDB), substituindo a fotinha original */
+.tile-art img.user-sprite{width:100%;height:100%;display:block;object-fit:contain;image-rendering:pixelated}
+.mini-icon img,.pack-icon img{width:100%;height:100%;display:block;object-fit:contain;image-rendering:pixelated}
+.sprites-locais summary{cursor:pointer;font-weight:700;font-size:16px}
+.sprites-locais .explicacao{margin-top:10px}
+.sprites-locais code{background:#1a1a1a;border:1px solid var(--borda);border-radius:4px;padding:0 5px;font-size:.92em}
 /* grade de pixels sobre a arte, para ler como sprite de longe */
 .tile-art::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.16;
   background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 4px),
@@ -90,7 +96,7 @@ button.primario{background:#555}
   background-size:220% 220%;animation:poly 3.2s ease-in-out infinite alternate}
 @keyframes poly{from{background-position:0% 40%}to{background-position:100% 60%}}
 @media (prefers-reduced-motion:reduce){.edition-polychrome::after{animation:none}}
-.edition-negative svg{filter:invert(.92) hue-rotate(180deg) saturate(1.25)}
+.edition-negative svg,.edition-negative img.user-sprite{filter:invert(.92) hue-rotate(180deg) saturate(1.25)}
 .tile.ed-negative .tile-art{background:#111;border-color:#e5e7eb}
 .seal-dot{position:absolute;right:7px;bottom:7px;z-index:4;width:17px;height:17px;border-radius:50%;
   border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
