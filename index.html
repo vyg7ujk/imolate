@@ -1,52 +1,120 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <title>Imolate - Buscador de Seeds Balatro</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imolate v2 — Analisador de Seeds Balatro</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>🧠 Imolate - Buscador de Seeds Balatro</h1>
+<header class="topo">
+  <h1>🃏 Imolate <span class="v2">v2</span></h1>
+  <p class="subtitulo">Analisador de seeds de Balatro por ante + IA evolutiva que caça seed boa de verdade.</p>
+  <p class="aviso">✅ <strong>RNG exato do Balatro 1.0.1o</strong> (pseudohash/pseudoseed + LuaJIT), validado contra vetores conhecidos e analisador público. Padrão: <strong>Ghost Deck + White Stake</strong>. ⚠️ <strong>Ajuste os desbloqueios do seu perfil</strong> na seção abaixo — o padrão é “tudo desbloqueado” e, se o seu perfil não tem tudo, a seed não bate. A rota assume sem compras/rerolls na loja e nos pacotes (voucher do ante 1 tratado como não comprado e os dos demais antes como comprados, para o pool dos próximos antes); suas escolhas na run mudam pools posteriores.</p>
+</header>
 
-  <section>
-    <h2>Busca Manual</h2>
-    <input id="seedInput" placeholder="Buscar código ou descrição" />
-    <select id="seedType">
-      <option value="todos">Todos</option>
-      <option value="curto">Curto</option>
-      <option value="longo">Longo</option>
-      <option value="especial">Especial</option>
-    </select>
-    <input id="seedScore" placeholder="Pontuação mínima ou NaNIF" />
-    <button onclick="buscarSeeds()">Buscar</button>
-    <div id="seedList"></div>
+<main>
+  <section class="painel" id="analisador">
+    <h2>🔎 Analisador de seed</h2>
+    <div class="controles">
+      <label>Seed
+        <input id="seedInput" type="text" maxlength="8" placeholder="Ex.: ALEEB" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Deck
+        <select id="deckSelect"></select>
+      </label>
+      <label>Stake
+        <input type="text" value="White Stake" disabled aria-label="Stake fixo: White Stake">
+      </label>
+      <div class="botoes">
+        <button id="btnAnalisar" class="primario">Analisar</button>
+        <button id="btnAleatoria">🎲 Seed aleatória</button>
+        <button id="btnCopiarLink">🔗 Copiar link</button>
+        <button id="btnSalvarSeed">💾 Salvar na biblioteca</button>
+      </div>
+    </div>
+    <p id="seedErro" class="erro" role="alert"></p>
+    <div id="resumoSeed" class="resumo"></div>
+    <div id="antes" class="antes"></div>
   </section>
 
-  <section>
-    <h2>Nova Seed Manual</h2>
-    <input id="newCode" placeholder="Código da Seed" />
-    <select id="newType">
-      <option value="curto">Curto</option>
-      <option value="longo">Longo</option>
-      <option value="especial">Especial</option>
-    </select>
-    <textarea id="newDesc" placeholder="Descrição"></textarea>
-    <textarea id="newAction" placeholder="Instrução"></textarea>
-    <input id="newScore" placeholder="Pontuação ou NaNIF" />
-    <button onclick="adicionarSeed()">Adicionar</button>
+  <section class="painel" id="desbloqueios">
+    <h2>🔓 Desbloqueios do seu perfil</h2>
+    <p class="explicacao">Desmarque os jokers e vouchers que você <strong>ainda não desbloqueou</strong> no seu perfil do Balatro. Fica salvo neste navegador. A geração respeita os bloqueios do jeito que o jogo faz: se o sorteio cai num item bloqueado, ele é redesenhado no mesmo lugar. Lendários podem vir de The Soul mesmo bloqueados, e voucher de tier 2 só aparece depois de comprar o tier 1 na run. Tags assumem edições/Blueprint já descobertos.</p>
+    <p id="unlockCount" class="status"></p>
+    <div class="botoes">
+      <button id="btnUnlockAll">Marcar tudo como desbloqueado</button>
+      <button id="btnUnlockDefault">Usar padrão de perfil novo</button>
+    </div>
+    <details>
+      <summary>Jokers (150) — desmarque os bloqueados</summary>
+      <div id="unlockJokers" class="unlock-grid"></div>
+    </details>
+    <details>
+      <summary>Vouchers (32) — desmarque os bloqueados</summary>
+      <div id="unlockVouchers" class="unlock-grid"></div>
+    </details>
   </section>
 
-  <section>
-    <h2>Busca Automática com IA Simulada</h2>
-    <button onclick="startAI()">▶️ Iniciar IA</button>
-    <button onclick="stopAI()">⏹ Parar IA</button>
-    <button onclick="exportarNaNIF()">📄 Exportar Seeds NaNIF</button>
-    <p id="aiStatus">Status: parado</p>
-    <div id="autoSeedsFound"></div>
-    <canvas id="scoreChart" height="150"></canvas>
+  <section class="painel" id="ia">
+    <h2>🧬 IA evolutiva — caçadora de seeds</h2>
+    <p class="explicacao">A IA mantém uma população de seeds de 8 caracteres e evolui por gerações: torneio, elitismo, crossover uniforme e mutação adaptativa. A fitness é calculada <strong>só sobre eventos exatos da rota</strong> (The Soul/lendário, joker na fila, voucher, espectral na loja), no deck e nos desbloqueios selecionados. Seeds geradas têm 8 caracteres [A-Z1-9].</p>
+
+    <fieldset class="objetivos">
+      <legend>Objetivos da busca</legend>
+      <div id="objetivosLista" class="objetivos-lista"></div>
+    </fieldset>
+
+    <div class="controles">
+      <label>Joker-alvo
+        <select id="jokerAlvo"></select>
+      </label>
+      <label>Voucher-alvo
+        <select id="voucherAlvo"></select>
+      </label>
+      <label>População
+        <input id="popInput" type="number" min="10" max="400" step="10" value="80">
+      </label>
+      <label>Gerações
+        <input id="gerInput" type="number" min="1" max="500" step="1" value="60">
+      </label>
+      <label>Taxa de mutação (% por caractere)
+        <input id="mutInput" type="number" min="0" max="50" step="1" value="8">
+      </label>
+      <div class="botoes">
+        <button id="btnIaIniciar" class="primario">▶ Iniciar evolução</button>
+        <button id="btnIaPausar" disabled>⏸ Pausar</button>
+        <button id="btnIaParar" disabled>⏹ Parar</button>
+      </div>
+    </div>
+    <p id="iaStatus" class="status">Parada. Marque os objetivos e inicie.</p>
+    <div class="progresso"><div id="iaBarra"></div></div>
+    <canvas id="grafico" width="900" height="260" aria-label="Gráfico de fitness média e melhor por geração"></canvas>
+    <h3>🏆 Melhores seeds encontradas</h3>
+    <p class="explicacao">Clique numa seed para analisar. O botão 💾 salva na biblioteca.</p>
+    <ol id="topSeeds" class="top-seeds"></ol>
   </section>
 
-  <script src="script.js"></script>
+  <section class="painel" id="biblioteca">
+    <h2>📚 Biblioteca de seeds salvas</h2>
+    <div class="controles">
+      <label>Buscar
+        <input id="buscaInput" type="text" placeholder="Seed, deck ou nota…" autocomplete="off">
+      </label>
+      <div class="botoes">
+        <button id="btnExportJson">⬇ Exportar JSON</button>
+        <button id="btnExportTxt">⬇ Exportar TXT</button>
+      </div>
+    </div>
+    <ul id="listaSalvas" class="salvas"></ul>
+    <p id="bibliotecaVazia" class="explicacao">Nenhuma seed salva ainda. Analise uma seed e clique em “Salvar na biblioteca”, ou salve direto do top da IA.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Imolate v2 — projeto pessoal de estudo, implementação original inspirada no conceito de analisadores de seed. Balatro é marca de seus respectivos donos; este site não é afiliado. Motor de RNG exato (1.0.1o) implementado do zero; algoritmo do LuaJIT sob licença MIT. Não afiliado à LocalThunk/Playstack.</p>
+</footer>
+
+<script src="script.js"></script>
 </body>
 </html>
