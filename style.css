@@ -59,27 +59,49 @@ button.primario{background:#555}
 .ante-topo{display:flex;flex-wrap:wrap;gap:28px}
 .topo-item h4{margin-top:0}
 .tags-row{display:flex;gap:10px}
-.fila{display:flex;flex-wrap:wrap;gap:10px}
-.tile{position:relative;width:104px;min-height:146px;border-radius:10px;padding:22px 8px 10px;
-  display:flex;flex-direction:column;gap:6px;text-align:center;background:#f5f0e1;color:#1f2937;
-  border:3px solid #9ca3af;box-shadow:0 3px 8px rgba(0,0,0,.5)}
-.tile-idx{position:absolute;top:4px;left:8px;font-size:12px;font-weight:700;color:#6b7280}
-.tile-name{font-weight:800;font-size:16px;line-height:1.2}
-.tile-meta{font-size:11px;color:#4b5563;line-height:1.35}
-.tile-spawn{font-size:13px;font-weight:700;color:#7c3aed}
-.tile.set-joker{border-color:#2563eb}
-.tile.set-tarot{border-color:#7c3aed;background:#ede9fe}
-.tile.set-planet{border-color:#0891b2;background:#e0f2fe}
-.tile.set-spectral{border-color:#111827;background:#dbeafe}
-.tile.set-voucher{border-color:#b45309;background:#fef3c7}
-.tile.set-boss{border-color:#b91c1c;background:#fee2e2;border-radius:50%;width:120px;min-height:120px;justify-content:center;padding:14px}
-.tile.set-tag{border-color:#059669;background:#d1fae5;min-height:110px}
-.tile.set-enhanced,.tile.set-base{border-color:#6b7280}
-.tile.soul{outline:3px solid var(--dourado)}
-.tile.hit{outline:4px solid #22c55e;transform:translateY(-3px)}
-.tile.dim{opacity:.35}
-.pacote{margin:12px 0 6px}
-
+.fila{display:flex;flex-wrap:wrap;gap:12px}
+/* cartinha: proporção de carta de baralho, borda branca grossa, nome embaixo */
+.tile{position:relative;width:106px;display:flex;flex-direction:column;gap:5px;text-align:center;color:var(--texto)}
+.tile-art{position:relative;display:block;height:140px;border-radius:11px;overflow:hidden;
+  background:#f5f0e1;border:5px solid #fffdf5;box-shadow:0 3px 9px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.18)}
+.tile-art svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;image-rendering:pixelated}
+/* grade de pixels sobre a arte, para ler como sprite de longe */
+.tile-art::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.16;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 4px),
+             repeating-linear-gradient(90deg,rgba(0,0,0,.55) 0 1px,transparent 1px 4px)}
+.tile-art::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0}
+.tile-idx{position:absolute;top:-7px;left:-5px;z-index:5;background:#111;color:#fff;border:1.5px solid #fff;
+  border-radius:999px;min-width:21px;height:21px;line-height:18px;font-size:12px;font-weight:800;padding:0 4px}
+.tile-name{font-weight:700;font-size:13.5px;line-height:1.18;color:var(--texto)}
+.tile-meta{font-size:10.5px;color:var(--muted);line-height:1.3;margin-top:-3px}
+.tile-spawn{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:700;color:#fde68a}
+.tile.set-boss{width:118px}
+.tile.set-boss .tile-art{height:118px;border-radius:50%;border-width:4px}
+.tile.set-tag{width:96px}
+.tile.set-tag .tile-art{height:118px;border-radius:9px}
+.tile.soul .tile-art{outline:3px solid var(--dourado);outline-offset:2px}
+.tile.hit .tile-art{outline:4px solid #22c55e;outline-offset:2px}
+.tile.hit{transform:translateY(-3px)}
+.tile.dim{opacity:.32}
+/* edições */
+.edition-foil::after{opacity:1;background:linear-gradient(125deg,transparent 30%,rgba(96,165,250,.55) 48%,rgba(219,234,254,.75) 52%,transparent 70%)}
+.edition-holographic::after{opacity:1;background:linear-gradient(125deg,rgba(248,113,113,.4),rgba(251,191,36,.4),rgba(52,211,153,.4),rgba(96,165,250,.45),rgba(192,132,252,.45))}
+.edition-polychrome::after{opacity:1;background:linear-gradient(125deg,rgba(239,68,68,.5),rgba(245,158,11,.5),rgba(34,197,94,.5),rgba(59,130,246,.55),rgba(168,85,247,.55));
+  background-size:220% 220%;animation:poly 3.2s ease-in-out infinite alternate}
+@keyframes poly{from{background-position:0% 40%}to{background-position:100% 60%}}
+@media (prefers-reduced-motion:reduce){.edition-polychrome::after{animation:none}}
+.edition-negative svg{filter:invert(.92) hue-rotate(180deg) saturate(1.25)}
+.tile.ed-negative .tile-art{background:#111;border-color:#e5e7eb}
+.seal-dot{position:absolute;right:7px;bottom:7px;z-index:4;width:17px;height:17px;border-radius:50%;
+  border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
+.seal-red{background:#dc2626}.seal-blue{background:#2563eb}.seal-gold{background:#d97706}.seal-purple{background:#9333ea}
+.mini-icon{display:inline-block;width:30px;height:40px;flex:0 0 auto;border-radius:5px;overflow:hidden;
+  border:2.5px solid #fffdf5;background:#f5f0e1;box-shadow:0 1px 4px rgba(0,0,0,.5);vertical-align:middle}
+.mini-icon svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.pack-icon{display:inline-block;width:38px;height:50px;border-radius:6px;overflow:hidden;vertical-align:middle;
+  border:3px solid #fffdf5;background:#f5f0e1;box-shadow:0 2px 6px rgba(0,0,0,.5);margin-right:8px}
+.pack-icon svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+.pacote{display:flex;align-items:center;margin:14px 0 8px}
 /* desbloqueios, IA e biblioteca no mesmo tema */
 .controles{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
 .controles label{display:grid;gap:6px;font-weight:600;font-size:14px}

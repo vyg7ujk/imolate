@@ -237,11 +237,223 @@ function deckOpts(){const d=DECKS.find(x=>x.id===$("deckSelect").value)||DECKS[0
   return Object.assign({},d.opts,{locked:[...locked]});}
 function normalizeSeed(raw){return String(raw||"").toUpperCase().replace(/0/g,"O").replace(/[^A-Z1-9]/g,"").slice(0,8);}
 
+
+/* ===== Fotinhas: ícones originais em SVG gerados por código =====
+   Arte 100% original e determinística (hash da chave): nenhum sprite do
+   Balatro ou do The Soul. Cada item ganha paleta própria e um símbolo
+   desenhado conforme o tipo e as palavras-chave do nome. */
+const iconCache=new Map();
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+const hsl=(h,s,l)=>`hsl(${((h%360)+360)%360} ${s}% ${l}%)`;
+function sym(kind,x,y,s,fill,stroke){
+  const st=stroke||"rgba(0,0,0,.35)",w=2.2;
+  const P={
+    star:`<path d="M0-18 4.5-6 17-5.5 7 2.5 10 15 0 8-10 15-7 2.5-17-5.5-4.5-6Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    heart:`<path d="M0 15C-16 3-19-6-12-13-6-18 0-14 0-8 0-14 6-18 12-13 19-6 16 3 0 15Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    diamond:`<path d="M0-18 13 0 0 18-13 0Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    spade:`<path d="M0-18C8-8 16-3 16 4a8 8 0 1 1-13-6c0 6 2 9 5 13H-8c3-4 5-7 5-13a8 8 0 1 1-13-2c0-7 8-12 16-22Z" fill="${fill}"/>`,
+    club:`<circle cx="0" cy="-9" r="8" fill="${fill}"/><circle cx="-9" cy="3" r="8" fill="${fill}"/><circle cx="9" cy="3" r="8" fill="${fill}"/><path d="M-2 6h4l4 12H-6Z" fill="${fill}"/>`,
+    moon:`<path d="M11-16A17 17 0 1 0 11 16 13.5 13.5 0 1 1 11-16Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    sun:`<circle r="9" fill="${fill}" stroke="${st}" stroke-width="${w}"/>${[0,45,90,135,180,225,270,315].map(a=>`<path d="M0-13v-6" stroke="${fill}" stroke-width="3.4" stroke-linecap="round" transform="rotate(${a})"/>`).join("")}`,
+    eye:`<path d="M-18 0Q0-15 18 0Q0 15-18 0Z" fill="#fff" stroke="${st}" stroke-width="${w}"/><circle r="7" fill="${fill}"/><circle r="3" fill="#111"/>`,
+    skull:`<path d="M-12 8v-9a12 12 0 1 1 24 0v9h-5v7h-4v-5h-6v5h-4v-7Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cx="-6" cy="-1" r="3.6" fill="#222"/><circle cx="6" cy="-1" r="3.6" fill="#222"/><path d="M0 3l-2.4 5h4.8Z" fill="#222"/>`,
+    crown:`<path d="M-17 12-14-9-5 1 0-14 5 1 14-9 17 12Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><rect x="-17" y="12" width="34" height="5" rx="2" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    key:`<circle cx="-9" cy="-7" r="8" fill="none" stroke="${fill}" stroke-width="5"/><path d="M-3-1 14 16M8 10l6-2M12 14l6-2" stroke="${fill}" stroke-width="5" stroke-linecap="round"/>`,
+    wheel:`<circle r="16" fill="none" stroke="${fill}" stroke-width="4.5"/><circle r="4" fill="${fill}"/>${[0,60,120].map(a=>`<path d="M-16 0H16" stroke="${fill}" stroke-width="3.4" transform="rotate(${a})"/>`).join("")}`,
+    scales:`<path d="M0-16v26M-14-9h28M-14-9l-6 12h12Z M14-9l-6 12h12Z" fill="none" stroke="${fill}" stroke-width="3.4" stroke-linejoin="round"/><path d="M-9 16h18" stroke="${fill}" stroke-width="4" stroke-linecap="round"/><circle cy="-16" r="3.4" fill="${fill}"/>`,
+    lantern:`<path d="M-6-15h12M0-15v4" stroke="${st}" stroke-width="3"/><rect x="-11" y="-11" width="22" height="27" rx="5" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M0-6c5 6 5 10 0 15-5-5-5-9 0-15Z" fill="#fff7cc"/>`,
+    tower:`<path d="M-10 17V-8h-4v-8h7v5h4v-5h7v8h-4v25Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><rect x="-3.5" y="-1" width="7" height="9" rx="3" fill="#222"/>`,
+    horns:`<path d="M-15-13c1 9 6 13 12 14M15-13c-1 9-6 13-12 14" fill="none" stroke="${fill}" stroke-width="5" stroke-linecap="round"/><circle cy="7" r="9" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cx="-3.4" cy="5" r="1.7" fill="#222"/><circle cx="3.4" cy="5" r="1.7" fill="#222"/>`,
+    globe:`<circle r="16" fill="${fill}" stroke="${st}" stroke-width="${w}"/><ellipse rx="7.5" ry="16" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.4"/><path d="M-16-5h32M-16 6h32" stroke="rgba(255,255,255,.75)" stroke-width="2.4"/>`,
+    flame:`<path d="M0-18c3 8 12 11 12 21a12 12 0 1 1-24 0c0-6 4-9 6-14 2 3 4 4 6 4-1-4 0-8 0-11Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M0-2c3 4 6 6 6 10a6 6 0 1 1-12 0c0-4 3-6 6-10Z" fill="#fff3b0"/>`,
+    ghost:`<path d="M-13 16V-4a13 13 0 1 1 26 0v20l-6.5-6L0 16l-6.5-6Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cx="-5" cy="-4" r="2.6" fill="#1f2937"/><circle cx="5" cy="-4" r="2.6" fill="#1f2937"/><ellipse cy="4" rx="3" ry="4.4" fill="#1f2937"/>`,
+    planet:`<circle r="11" fill="${fill}" stroke="${st}" stroke-width="${w}"/><ellipse rx="19" ry="6" fill="none" stroke="${fill}" stroke-width="3.4" transform="rotate(-16)"/>`,
+    ticket:`<path d="M-18-10h36v7a5 5 0 0 0 0 10v7h-36v-7a5 5 0 0 0 0-10Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M6-10v24" stroke="${st}" stroke-width="2.2" stroke-dasharray="3.4 3.4"/>`,
+    coin:`<circle r="15" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle r="11" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/><text y="6.5" text-anchor="middle" font-size="17" font-weight="800" fill="rgba(0,0,0,.55)">$</text>`,
+    bolt:`<path d="M4-19-11 4h9l-3 15L12-5H3Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    leaf:`<path d="M14-16C2-15-13-6-14 12c15 1 27-9 28-28Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M-12 14C-4 4 4-5 12-13" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2.6"/>`,
+    fish:`<path d="M-17 0c6-9 14-13 23-9l9-6v30l-9-6c-9 4-17 0-23-9Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="-9" cy="-2" r="2.4" fill="#111"/>`,
+    house:`<path d="M-16 2 0-15 16 2v15H-16Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><rect x="-4.5" y="4" width="9" height="13" fill="#263238"/>`,
+    wall:`<rect x="-17" y="-13" width="34" height="27" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M-17-4h34M-17 5h34M-6-13v9M6-4v9M-6 5v9" stroke="rgba(0,0,0,.4)" stroke-width="2.4"/>`,
+    drop:`<path d="M0-18C7-7 13-1 13 6a13 13 0 1 1-26 0c0-7 6-13 13-24Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><ellipse cx="-4.5" cy="7" rx="3" ry="5" fill="rgba(255,255,255,.65)"/>`,
+    window:`<rect x="-13" y="-16" width="26" height="32" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M0-16v32M-13 0h26" stroke="rgba(0,0,0,.45)" stroke-width="3"/>`,
+    chain:`<rect x="-17" y="-8" width="20" height="13" rx="6.5" fill="none" stroke="${fill}" stroke-width="4.4" transform="rotate(-24)"/><rect x="-3" y="-5" width="20" height="13" rx="6.5" fill="none" stroke="${fill}" stroke-width="4.4" transform="rotate(-24)"/>`,
+    mouth:`<path d="M-17-4Q0-15 17-4Q13 14 0 14Q-13 14-17-4Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M-13-2h26l-3 7h-5l-2-5-3 5h-5l-2-5-3 5h-3Z" fill="#fff"/>`,
+    snake:`<path d="M-13 14c14 0 4-9 14-10 8-1 12-5 10-12" fill="none" stroke="${fill}" stroke-width="6" stroke-linecap="round"/><circle cx="11" cy="-10" r="6" fill="${fill}"/><circle cx="13" cy="-12" r="1.6" fill="#111"/><path d="M17-8l6 2-6 2" fill="none" stroke="#e11d48" stroke-width="2.2"/>`,
+    pillar:`<path d="M-13-15h26M-13 15h26" stroke="${fill}" stroke-width="5"/><path d="M-9-11v22M0-11v22M9-11v22" stroke="${fill}" stroke-width="4.4"/>`,
+    needle:`<path d="M-13 15 11-11" stroke="${fill}" stroke-width="4.4" stroke-linecap="round"/><ellipse cx="12" cy="-12" rx="5" ry="7.5" fill="none" stroke="${fill}" stroke-width="3.4" transform="rotate(42 12 -12)"/><path d="M14-16c8-3 9 6 3 9" fill="none" stroke="#e11d48" stroke-width="2.4"/>`,
+    tooth:`<path d="M-12-11c6-5 18-5 24 0 3 8-1 12-3 19-1 5-6 5-7 0l-2-7-2 7c-1 5-6 5-7 0-2-7-6-11-3-19Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    bell:`<path d="M0-16a13 13 0 0 1 13 13c0 7 2 10 5 13H-18c3-3 5-6 5-13a13 13 0 0 1 13-13Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cy="15" r="4" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    acorn:`<path d="M-13-4a13 8 0 0 1 26 0Z" fill="#8d5a2b"/><path d="M0-12c1-4 4-6 8-7" fill="none" stroke="#8d5a2b" stroke-width="3.4"/><path d="M-11-3c0 12 5 19 11 22 6-3 11-10 11-22Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    vase:`<path d="M-7-16h14l-2 7c7 3 10 8 10 14 0 9-7 14-15 14S-15 14-15 5c0-6 3-11 10-14Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    hook:`<path d="M6-17v18a10 10 0 1 1-14-9" fill="none" stroke="${fill}" stroke-width="5" stroke-linecap="round"/><circle cx="6" cy="-17" r="4" fill="${fill}"/>`,
+    cards:`<rect x="-16" y="-12" width="20" height="28" rx="3" fill="#fff" stroke="${st}" stroke-width="${w}" transform="rotate(-10)"/><rect x="-3" y="-14" width="20" height="28" rx="3" fill="${fill}" stroke="${st}" stroke-width="${w}" transform="rotate(9)"/>`,
+    dice:`<rect x="-15" y="-15" width="30" height="30" rx="6" fill="${fill}" stroke="${st}" stroke-width="${w}"/>${[[-7,-7],[7,-7],[0,0],[-7,7],[7,7]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff"/>`).join("")}`,
+    hand:`<path d="M-9 16V-6a4 4 0 0 1 8 0V-12a4 4 0 0 1 8 0v7a4 4 0 0 1 8 1c0 12-5 20-13 20Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    bin:`<path d="M-13-9h26l-3 26H-10Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-16-13h32M-6-13v-4h12v4M-5-3v13M5-3v13" stroke="${st}" stroke-width="3" fill="none"/>`,
+    percent:`<circle cx="-8" cy="-8" r="6" fill="none" stroke="${fill}" stroke-width="4"/><circle cx="8" cy="8" r="6" fill="none" stroke="${fill}" stroke-width="4"/><path d="M11-16-11 16" stroke="${fill}" stroke-width="4.4" stroke-linecap="round"/>`,
+    reroll:`<path d="M13-9A14 14 0 1 0 15 5" fill="none" stroke="${fill}" stroke-width="4.6" stroke-linecap="round"/><path d="M16-16v9h-9Z" fill="${fill}"/>`,
+    sparkle:`<path d="M0-18 3.5-4 18 0 3.5 4 0 18-3.5 4-18 0-3.5-4Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    egg:`<ellipse rx="11" ry="15" fill="${fill}" stroke="${st}" stroke-width="${w}"/><ellipse cx="-4" cy="-6" rx="3.4" ry="6" fill="rgba(255,255,255,.6)"/>`,
+    banana:`<path d="M-15-13c1 17 12 27 29 28-3 3-8 4-13 3C-13 15-21 2-19-12Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    rocket:`<path d="M0-19c7 6 10 14 8 24l-8-5-8 5c-2-10 1-18 8-24Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><circle cy="-6" r="4.4" fill="#bae6fd" stroke="${st}" stroke-width="2"/><path d="M-4 9c0 6 2 8 4 11 2-3 4-5 4-11Z" fill="#f97316"/>`,
+    cat:`<path d="M-13-6-15-17l10 6h10l10-6-2 11a14 13 0 1 1-26 0Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><circle cx="-5.5" cy="2" r="2" fill="#111"/><circle cx="5.5" cy="2" r="2" fill="#111"/><path d="M-2 8h4l-2 3Z" fill="#e11d48"/>`,
+    flower:`${[0,72,144,216,288].map(a=>`<ellipse cy="-10" rx="6.5" ry="10" fill="${fill}" stroke="${st}" stroke-width="1.8" transform="rotate(${a})"/>`).join("")}<circle r="5.5" fill="#fbbf24" stroke="${st}" stroke-width="1.8"/>`,
+    atom:`<circle r="3.6" fill="${fill}"/>${[0,60,120].map(a=>`<ellipse rx="18" ry="7" fill="none" stroke="${fill}" stroke-width="2.8" transform="rotate(${a})"/>`).join("")}`,
+    pyramid:`<path d="M0-17 18 15H-18Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M0-17v32" stroke="rgba(0,0,0,.35)" stroke-width="2.4"/><circle cy="2" r="4.6" fill="#fff"/><circle cy="2" r="2" fill="#111"/>`,
+    brush:`<path d="M11-17 1 3l-7 1 1-7Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-6 4c-5 2-8 7-9 13 6-1 11-4 13-9Z" fill="#38bdf8" stroke="${st}" stroke-width="${w}"/>`,
+    palette:`<path d="M0-16a16 15 0 1 0 4 29c3 0 3-4 6-5 5-1 8-4 8-9A16 15 0 0 0 0-16Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/>${[[-8,-7,"#ef4444"],[2,-10,"#f59e0b"],[9,-3,"#22c55e"],[-9,3,"#3b82f6"]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${p[2]}"/>`).join("")}`,
+    wand:`<path d="M-13 15 9-7" stroke="${fill}" stroke-width="5" stroke-linecap="round"/><path d="M12-17l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fbbf24" stroke="${st}" stroke-width="1.8"/>`,
+    cross:`<path d="M-4-17h8v9h9v8h-9v17h-8V0h-9v-8h9Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    cup:`<path d="M-13-13h26c0 10-5 16-13 16S-13-3-13-13Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M0 3v9M-9 16h18" stroke="${fill}" stroke-width="4.4" stroke-linecap="round"/>`,
+    paw:`<ellipse cy="7" rx="9" ry="7.5" fill="${fill}"/>${[[-12,-3],[-4.5,-9],[4.5,-9],[12,-3]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="4" ry="5.4" fill="${fill}"/>`).join("")}`,
+    trumpet:`<path d="M-17 3h18l14-9v24L1 9H-17Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><rect x="-19" y="-1" width="5" height="9" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    hexagon:`<path d="M0-17 15-8.5v17L0 17-15 8.5v-17Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><circle r="5" fill="rgba(255,255,255,.8)"/>`,
+    spiral:`<path d="M0 0a3 3 0 0 1 3 3 6 6 0 0 1-6 6 10 10 0 0 1-10-10 14 14 0 0 1 14-14 17 17 0 0 1 17 17" fill="none" stroke="${fill}" stroke-width="4.2" stroke-linecap="round"/>`,
+    clover:`${[[-7,-7],[7,-7],[-7,5],[7,5]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="7.5" fill="${fill}" stroke="${st}" stroke-width="1.8"/>`).join("")}<path d="M1 8c0 6-2 9-6 12" fill="none" stroke="${fill}" stroke-width="3.6"/>`,
+    plus:`<path d="M-4-16h8v12h12v8H4v12h-8V4h-12v-8h12Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    mult:`<path d="M-11-11 11 11M11-11-11 11" stroke="${fill}" stroke-width="7" stroke-linecap="round"/>`,
+    gem:`<path d="M-7-15h14l8 9L0 17-15-6Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-15-6h30M-7-15 0-6 7-15M0-6v23" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.2"/>`,
+    mask:`<path d="M-17-8c6-5 28-5 34 0-1 12-7 18-17 18S-16 4-17-8Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><ellipse cx="-7" cy="0" rx="4.4" ry="3" fill="#111"/><ellipse cx="7" cy="0" rx="4.4" ry="3" fill="#111"/>`,
+    gift:`<rect x="-14" y="-4" width="28" height="20" fill="${fill}" stroke="${st}" stroke-width="${w}"/><rect x="-16" y="-12" width="32" height="8" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M0-12v28" stroke="#fff" stroke-width="5"/><path d="M0-12c-8 1-11-8-4-9 5 0 4 6 4 9 0-3-1-9 4-9 7 1 4 10-4 9Z" fill="none" stroke="#fff" stroke-width="3"/>`,
+    turtle:`<ellipse cy="3" rx="16" ry="11" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cx="16" cy="-2" r="5" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M-8-3h16M0-8v19M-12 8h24" stroke="rgba(0,0,0,.35)" stroke-width="2.4"/>`,
+    popcorn:`<path d="M-13-4h26l-4 21H-9Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-5-4l2 21M5-4l-2 21" stroke="#fff" stroke-width="4"/>${[[-10,-9],[0,-13],[10,-9]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6.5" fill="#fff7cc" stroke="${st}" stroke-width="1.8"/>`).join("")}`,
+    castle:`<path d="M-15 17V-7h-3v-9h8v6h4v-6h8v6h4v-6h8v9h-3v24Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-4 17v-8a4 4 0 0 1 8 0v8Z" fill="#263238"/>`,
+    bones:`<path d="M-13 13 13-13" stroke="${fill}" stroke-width="6" stroke-linecap="round"/>${[[-15,8],[-8,15],[8,-15],[15,-8]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5.4" fill="${fill}" stroke="${st}" stroke-width="1.8"/>`).join("")}`,
+    brain:`<path d="M-5-14a9 8 0 0 1 12 3 9 8 0 0 1 4 12 9 8 0 0 1-8 8H-3a9 8 0 0 1-9-7 9 8 0 0 1-3-10 9 8 0 0 1 10-6Z" fill="${fill}" stroke="${st}" stroke-width="${w}"/><path d="M1-13v25M-8-4c4-3 6 2 2 5M9-6c-4 2-3 7 1 8" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2.4"/>`,
+    satellite:`<rect x="-6" y="-6" width="12" height="12" rx="2" fill="${fill}" stroke="${st}" stroke-width="${w}" transform="rotate(24)"/><path d="M-17-13l9 4-4 9-9-4ZM8 0l9-4 4 9-9 4Z" fill="#60a5fa" stroke="${st}" stroke-width="1.8"/><path d="M4 8c6 2 9 6 10 12M8 4c8 3 12 8 14 15" fill="none" stroke="${fill}" stroke-width="2.6"/>`,
+    boot:`<path d="M-8-16h11v17l13 5v9H-8Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-8 8h11" stroke="rgba(255,255,255,.7)" stroke-width="3"/>`,
+    telescope:`<path d="M-16 8 8-12l6 7L-8 13Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-4 8-11 18M1 5l4 13" stroke="${st}" stroke-width="3.6" stroke-linecap="round"/>`,
+    camera:`<rect x="-17" y="-10" width="34" height="24" rx="4" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle r="7.5" fill="#bae6fd" stroke="${st}" stroke-width="2.4"/><rect x="-7" y="-16" width="14" height="7" rx="2" fill="${fill}" stroke="${st}" stroke-width="${w}"/>`,
+    book:`<path d="M0-13c-5-4-12-5-17-3v29c5-2 12-1 17 3 5-4 12-5 17-3V-16c-5-2-12-1-17 3Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M0-13v29" stroke="rgba(0,0,0,.35)" stroke-width="2.4"/>`,
+    soda:`<path d="M-8-15h16l-2 31H-6Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/><path d="M-7-5h14" stroke="#fff" stroke-width="5"/>`,
+    baseball:`<circle r="16" fill="#fff" stroke="${st}" stroke-width="${w}"/><path d="M-11-12c6 7 6 17 0 24M11-12c-6 7-6 17 0 24" fill="none" stroke="#dc2626" stroke-width="2.8" stroke-dasharray="4 3.4"/>`,
+    bull:`<path d="M-16-12c2 7 7 10 12 10M16-12c-2 7-7 10-12 10" fill="none" stroke="${fill}" stroke-width="5" stroke-linecap="round"/><ellipse cy="6" rx="11" ry="10" fill="${fill}" stroke="${st}" stroke-width="${w}"/><circle cx="-4" cy="8" r="1.9" fill="#111"/><circle cx="4" cy="8" r="1.9" fill="#111"/>`,
+    dna:`<path d="M-8-17c16 8-16 12 0 20M8-17c-16 8 16 12 0 20" fill="none" stroke="${fill}" stroke-width="3.6"/><path d="M-8-12h16M-5-3h10M-8 6h16" stroke="${fill}" stroke-width="3"/>`,
+    snow:`${[0,60,120].map(a=>`<path d="M-16 0H16" stroke="${fill}" stroke-width="3.6" stroke-linecap="round" transform="rotate(${a})"/>`).join("")}<circle r="3.4" fill="${fill}"/>`,
+    music:`<path d="M6 12V-14l13-3v13" fill="none" stroke="${fill}" stroke-width="4"/><ellipse cx="0" cy="13" rx="7" ry="5" fill="${fill}"/><ellipse cx="13" cy="9" rx="7" ry="5" fill="${fill}"/>`,
+    shield:`<path d="M0-17 15-12v11c0 9-6 15-15 19C-9 14-15 8-15-1v-11Z" fill="${fill}" stroke="${st}" stroke-width="${w}" stroke-linejoin="round"/>`,
+    target:`<circle r="16" fill="#fff" stroke="${st}" stroke-width="${w}"/><circle r="11" fill="${fill}"/><circle r="6" fill="#fff"/><circle r="2.6" fill="${fill}"/>`
+  };
+  return `<g transform="translate(${x} ${y}) scale(${s})">${P[kind]||P.star}</g>`;
+}
+const EMBLEM_RULES=[
+ [/blueprint|stencil|certificate|license|todo|to do|trading|business|flash|loyalty|credit|parking|mail|abstract|square|certificate/,"cards"],
+ [/egg/,"egg"],[/gros michel|cavendish|banana/,"banana"],[/rocket|space|astronomer|satellite/,"rocket"],
+ [/lucky cat|cat/,"cat"],[/flower/,"flower"],[/popcorn/,"popcorn"],[/castle/,"castle"],[/campfire|burnt|madness/,"flame"],
+ [/bones|mr\. bones/,"bones"],[/brainstorm/,"brain"],[/turtle/,"turtle"],[/gift/,"gift"],[/photograph/,"camera"],
+ [/scholar|constellation|superposition|seance|sixth|hallucination|fortune|cartomancer/,"sparkle"],
+ [/golden|ticket|money|moon|satellite/,"coin"],[/ice cream|seltzer|diet cola|soda/,"soda"],
+ [/baseball/,"baseball"],[/bull/,"bull"],[/dna/,"dna"],[/snow|ice/,"snow"],[/troubadour|music/,"music"],
+ [/baron|king|ancient|idol|matador|stuntman|showman|acrobat/,"crown"],[/vampire|blood|glass|rough gem|bloodstone|arrowhead|onyx/,"gem"],
+ [/steel|stone|marble|castle|wall/,"wall"],[/hologram|invisible|smeared|throwback/,"ghost"],
+ [/faceless|mime|pareidolia|scary|smiley|chaos|merry|oops|wee|half|jolly|zany|mad|crazy|droll|sly|wily|clever|devious|crafty|greedy|lusty|wrathful|gluttonous/,"mask"],
+ [/four fingers|hand|raised fist|hack|juggler|drunkard|burglar|hiker|runner|walkie|sock|bootstraps/,"hand"],
+ [/fibonacci|even|odd|8 ball|oops|six/,"dice"],[/banner|flag|throwback/,"target"],
+ [/ceremonial|dagger|shortcut|riff|card sharp|hit the road|drivers/,"bolt"],
+ [/blackboard|chalk|to do|todo/,"book"],[/supernova|space|constellation|shoot/,"star"],
+ [/duo|trio|family|order|tribe|seeing double|sock and buskin/,"heart"],
+ [/canio|triboulet|yorick|chicot|perkeo/,"crown"]
+];
+function emblemFor(name,key){
+  const n=(name+" "+key).toLowerCase();
+  for(const r of EMBLEM_RULES)if(r[0].test(n))return r[1];
+  return ["star","heart","diamond","club","spade"][hashStr(key)%5];
+}
+function decor(h,color,n){
+  let out="";
+  for(let i=0;i<(n||7);i++){
+    const x=8+((h>>(i*3))%84),y=8+((h>>(i*3+1))%84),r=1.4+((h>>i)%3);
+    out+=i%3===0?`<path d="M${x} ${y-r*2}l${r} ${r*2} ${r*2} ${r} ${-r*2} ${r} ${-r} ${r*2} ${-r} ${-r*2} ${-r*2} ${-r} ${r*2} ${-r}Z" fill="${color}" opacity=".55"/>`
+      :`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" opacity=".45"/>`;
+  }
+  return out;
+}
+function clownFace(h,legendary){
+  const hat=hsl(h,72,52),hair=hsl(h+140,75,55),skin=["#fff3d6","#ffe4c7","#fff8e7","#fde68a"][h%4],nose=hsl(h+300,82,52);
+  const eyes=h%4,mouth=(h>>3)%4;
+  const eyeSvg=eyes===0?`<circle cx="-11" cy="2" r="3" fill="#222"/><circle cx="11" cy="2" r="3" fill="#222"/>`
+    :eyes===1?sym("star",-11,2,.34,"#222","none")+sym("star",11,2,.34,"#222","none")
+    :eyes===2?`<path d="M-15-2l8 8M-7-2l-8 8M7-2l8 8M15-2l-8 8" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+    :`<path d="M-16 1q5-6 10 0M6 1q5-6 10 0" fill="none" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>`;
+  const mouthSvg=mouth===0?`<path d="M-13 17Q0 30 13 17" fill="none" stroke="#b91c1c" stroke-width="4" stroke-linecap="round"/>`
+    :mouth===1?`<path d="M-12 16Q0 32 12 16Q0 21-12 16Z" fill="#7f1d1d"/><path d="M-8 18h16" stroke="#fff" stroke-width="3.4"/>`
+    :mouth===2?`<ellipse cy="21" rx="7" ry="5.4" fill="#7f1d1d"/>`
+    :`<path d="M-12 22Q0 14 12 22" fill="none" stroke="#b91c1c" stroke-width="4" stroke-linecap="round"/>`;
+  const hatSvg=legendary
+    ?`<g transform="translate(50 24)">${sym("crown",0,0,1.25,"#fbbf24")}</g>`
+    :`<path d="M22 34Q16 12 30 8q3 8 8 9 2-10 12-12 10 2 12 12 5-1 8-9 14 4 8 26Q50 25 22 34Z" fill="${hat}" stroke="rgba(0,0,0,.3)" stroke-width="2.4"/><circle cx="29" cy="9" r="6" fill="${hair}"/><circle cx="50" cy="6" r="6.5" fill="#fbbf24"/><circle cx="71" cy="9" r="6" fill="${hair}"/>`;
+  return `${hatSvg}
+    <circle cx="24" cy="52" r="11" fill="${hair}"/><circle cx="76" cy="52" r="11" fill="${hair}"/>
+    <circle cx="50" cy="56" r="29" fill="${skin}" stroke="rgba(0,0,0,.28)" stroke-width="2.4"/>
+    <g transform="translate(50 50)">${eyeSvg}</g>
+    <circle cx="50" cy="62" r="7.5" fill="${nose}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
+    <circle cx="34" cy="68" r="5.5" fill="#fda4af" opacity=".75"/><circle cx="66" cy="68" r="5.5" fill="#fda4af" opacity=".75"/>
+    <g transform="translate(50 52)">${mouthSvg}</g>
+    <path d="M50 88 34 80v16ZM50 88l16-8v16Z" fill="${hair}" stroke="rgba(0,0,0,.3)" stroke-width="2"/><circle cx="50" cy="88" r="4.4" fill="${hat}"/>`;
+}
+const TAROT_SYM={"The Fool":"mask","The Magician":"wand","The High Priestess":"moon","The Empress":"flower","The Emperor":"crown","The Hierophant":"key","The Lovers":"heart","The Chariot":"wheel","Justice":"scales","The Hermit":"lantern","The Wheel of Fortune":"wheel","Strength":"paw","The Hanged Man":"chain","Death":"skull","Temperance":"cup","The Devil":"horns","The Tower":"tower","The Star":"star","The Moon":"moon","The Sun":"sun","Judgement":"trumpet","The World":"globe"};
+const PLANET_COLORS={Mercury:"#b8a89a",Venus:"#e8b04b",Earth:"#38bdf8",Mars:"#ef6c4a",Jupiter:"#e0a878",Saturn:"#e7cf8f",Uranus:"#7dd3d8",Neptune:"#4f7df9",Pluto:"#c9a7a0","Planet X":"#a78bfa",Ceres:"#d6c48f",Eris:"#f0abfc"};
+const SPECTRAL_SYM={Familiar:"cat",Grim:"skull",Incantation:"sparkle",Talisman:"gem",Aura:"sparkle",Wraith:"ghost",Sigil:"hexagon",Ouija:"eye",Ectoplasm:"ghost",Immolate:"flame",Ankh:"cross","Deja Vu":"reroll",Hex:"hexagon",Trance:"eye",Medium:"moon",Cryptid:"eye","The Soul":"flame","Black Hole":"spiral"};
+const VOUCHER_SYM=[[/crystal|omen/,"eye"],[/telescope|observatory/,"telescope"],[/grabber|nacho/,"hand"],[/wasteful|recyclo/,"reroll"],[/tarot/,"moon"],[/planet/,"planet"],[/seed|money/,"coin"],[/blank/,"cards"],[/antimatter/,"atom"],[/magic|illusion/,"wand"],[/hiero|petro/,"pyramid"],[/director|retcon/,"camera"],[/paint|palette/,"palette"],[/clearance|liquidation/,"percent"],[/hone|glow/,"sparkle"],[/reroll/,"reroll"],[/overstock/,"cards"]];
+const BOSS_SYM=[[/hook/,"hook"],[/ox/,"bull"],[/house/,"house"],[/wall/,"wall"],[/wheel/,"wheel"],[/arm/,"hand"],[/club/,"club"],[/fish/,"fish"],[/psychic/,"eye"],[/goad/,"needle"],[/water/,"drop"],[/window/,"window"],[/manacle/,"chain"],[/eye/,"eye"],[/mouth/,"mouth"],[/plant|leaf/,"leaf"],[/serpent/,"snake"],[/pillar/,"pillar"],[/needle/,"needle"],[/head/,"mask"],[/tooth/,"tooth"],[/flint/,"sparkle"],[/mark/,"mult"],[/acorn/,"acorn"],[/vessel/,"vase"],[/heart/,"heart"],[/bell/,"bell"]];
+const TAG_SYM=[[/uncommon|rare/,"star"],[/negative/,"moon"],[/foil|holo|polychrome/,"sparkle"],[/investment|economy/,"coin"],[/voucher/,"ticket"],[/boss/,"target"],[/standard/,"cards"],[/charm/,"moon"],[/meteor|orbital/,"planet"],[/buffoon/,"mask"],[/handy|juggle/,"hand"],[/garbage/,"bin"],[/ethereal/,"ghost"],[/coupon/,"percent"],[/double|top-up/,"plus"],[/d6/,"dice"],[/speed/,"bolt"]];
+function pickSym(rules,name,fallback){const n=name.toLowerCase();for(const r of rules)if(r[0].test(n))return r[1];return fallback;}
+function itemIcon(item){
+  const key=item.key||item.name||"",name=item.name||key,set=item.set||"";
+  const cacheKey=set+"|"+key+"|"+name+"|"+(item.kind||"");
+  if(iconCache.has(cacheKey))return iconCache.get(cacheKey);
+  const h=hashStr(cacheKey),hue=h%360;
+  let bg=hsl(hue,58,84),inner="";
+  if(set==="Joker"){
+    bg=`linear-gradient(160deg,${hsl(hue,70,88)},${hsl(hue+50,65,74)})`;
+    inner=`<rect width="100" height="100" fill="${hsl(hue,68,86)}"/><path d="M0 100 100 0v100Z" fill="${hsl(hue+45,62,76)}" opacity=".65"/>${decor(h,"#ffffff",6)}${clownFace(h,item.rarity===4)}<circle cx="82" cy="82" r="15" fill="#fffdf5" stroke="rgba(0,0,0,.3)" stroke-width="2"/>${sym(emblemFor(name,key),82,82,.62,hsl(hue+180,72,48))}`;
+  }else if(set==="Tarot"){
+    inner=`<rect width="100" height="100" fill="${hsl(262+h%28,48,24)}"/>${decor(h,"#fde68a",9)}<rect x="7" y="7" width="86" height="86" rx="8" fill="none" stroke="#d4af37" stroke-width="2.6"/><rect x="12" y="12" width="76" height="76" rx="6" fill="none" stroke="#d4af37" stroke-width="1.2" opacity=".7"/>${sym(TAROT_SYM[name]||"star",50,50,1.85,"#f5c542")}`;
+  }else if(set==="Planet"){
+    const col=PLANET_COLORS[name]||hsl(hue,75,62),ring=/saturn|uranus|planet x/i.test(name);
+    inner=`<rect width="100" height="100" fill="#101a33"/>${decor(h,"#ffffff",12)}<circle cx="50" cy="52" r="27" fill="${col}" stroke="rgba(255,255,255,.5)" stroke-width="2"/><path d="M24 44q26-10 52 0M25 60q25 9 50 0" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="5"/><circle cx="${38+h%22}" cy="${40+h%18}" r="5" fill="rgba(0,0,0,.2)"/><circle cx="${58+h%14}" cy="${58+h%12}" r="3.6" fill="rgba(255,255,255,.35)"/>${ring?`<ellipse cx="50" cy="54" rx="44" ry="12" fill="none" stroke="${col}" stroke-width="5" opacity=".85" transform="rotate(-14 50 54)"/>`:""}`;
+  }else if(set==="Spectral"){
+    const soul=name==="The Soul",hole=name==="Black Hole";
+    inner=`<rect width="100" height="100" fill="${hole?"#050510":hsl(215+h%30,55,20)}"/>${decor(h,"#a5f3fc",10)}${soul?`<circle cx="50" cy="50" r="34" fill="#f59e0b" opacity=".22"/><circle cx="50" cy="50" r="25" fill="#fbbf24" opacity=".22"/>`:""}${sym(SPECTRAL_SYM[name]||"ghost",50,52,2.05,soul?"#fbbf24":hole?"#c4b5fd":"#dbeafe")}`;
+  }else if(set==="Voucher"){
+    inner=`<rect width="100" height="100" fill="#f7ead2"/><path d="M22 4h56v22a9 9 0 0 0 0 18v52H22V44a9 9 0 0 0 0-18Z" fill="#f5b942" stroke="#92400e" stroke-width="2.6"/><path d="M22 74h56" stroke="#92400e" stroke-width="2.2" stroke-dasharray="4 4"/><text x="50" y="20" text-anchor="middle" font-size="10.5" font-weight="800" letter-spacing="1.5" fill="#92400e">VOUCHER</text>${sym(pickSym(VOUCHER_SYM,name,"ticket"),50,50,1.5,"#92400e","rgba(0,0,0,.2)")}<text x="50" y="90" text-anchor="middle" font-size="14" font-weight="800" fill="#92400e">$</text>`;
+  }else if(set==="Boss"){
+    const fin=/acorn|leaf|vessel|heart|bell/i.test(name);
+    inner=`<rect width="100" height="100" fill="#262626"/><circle cx="50" cy="50" r="43" fill="${hsl(hue,62,42)}" stroke="${fin?"#fbbf24":"#e5e7eb"}" stroke-width="3.4"/><circle cx="50" cy="50" r="35" fill="${hsl(hue,58,88)}"/><circle cx="50" cy="50" r="43" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="6 7"/>${sym(pickSym(BOSS_SYM,name,"target"),50,50,1.55,hsl(hue,68,38))}`;
+  }else if(set==="Tag"){
+    inner=`<rect width="100" height="100" fill="#262626"/><path d="M22 14h48l18 18v54H22Z" fill="${hsl(hue,68,62)}" stroke="rgba(0,0,0,.35)" stroke-width="2.6" transform="rotate(6 50 50)"/><circle cx="34" cy="27" r="6" fill="#262626" stroke="#e5e7eb" stroke-width="2.6"/><path d="M34 27Q18 8 30 2" fill="none" stroke="#d6d3d1" stroke-width="2.6"/>${sym(pickSym(TAG_SYM,name,"star"),55,58,1.5,"#fffdf5")}`;
+  }else if(set==="Pack"){
+    const kind=item.kind||name;
+    const conf=/buffoon/i.test(kind)?["#2563eb","mask"]:/arcana/i.test(kind)?["#7c3aed","moon"]:/celestial/i.test(kind)?["#0369a1","planet"]:/spectral/i.test(kind)?["#1e3a5f","ghost"]:["#b45309","cards"];
+    const size=/mega/i.test(name)?"MEGA":/jumbo/i.test(name)?"JUMBO":"";
+    inner=`<rect width="100" height="100" fill="#262626"/><path d="M16 12l8 6 8-6 8 6 8-6 8 6 8-6 8 6 8-6v76l-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6Z" fill="${conf[0]}" stroke="rgba(255,255,255,.45)" stroke-width="2.4"/>${decor(h,"#ffffff",5)}${sym(conf[1],50,48,1.7,"#fffdf5")}${size?`<text x="50" y="86" text-anchor="middle" font-size="12" font-weight="800" letter-spacing="2" fill="#fff">${size}</text>`:""}`;
+  }else if(set==="Base"||set==="Enhanced"){
+    const m=name.match(/(Ace|King|Queen|Jack|10|[2-9]) of (Spades|Hearts|Diamonds|Clubs)/);
+    const rank=m?({Ace:"A",King:"K",Queen:"Q",Jack:"J"}[m[1]]||m[1]):"?";
+    const suit=m?m[2].toLowerCase().slice(0,-1):"spade";
+    const red=m&&(m[2]==="Hearts"||m[2]==="Diamonds");
+    const enh={m_bonus:["plus","#2563eb"],m_mult:["mult","#dc2626"],m_wild:["sparkle","#a855f7"],m_glass:["gem","#7dd3fc"],m_steel:["shield","#94a3b8"],m_stone:["wall","#78716c"],m_gold:["coin","#d97706"],m_lucky:["clover","#16a34a"]}[key];
+    const cardBg=key==="m_steel"?"#cbd5e1":key==="m_stone"?"#a8a29e":key==="m_gold"?"#fde68a":key==="m_glass"?"#e0f2fe":"#fffdf5";
+    inner=`<rect width="100" height="100" fill="#262626"/><rect x="14" y="5" width="72" height="90" rx="8" fill="${cardBg}" stroke="rgba(0,0,0,.4)" stroke-width="2.4"/>${key==="m_glass"?`<path d="M20 20 48 48 34 78M48 48l30-18M48 48l8 42" stroke="rgba(2,132,199,.55)" stroke-width="2.2" fill="none"/>`:""}<text x="22" y="26" font-size="17" font-weight="800" fill="${red?"#dc2626":"#1f2937"}">${rank}</text>${sym(suit,27,38,.52,red?"#dc2626":"#1f2937","none")}${sym(suit,50,54,1.55,red?"#dc2626":"#1f2937","none")}${enh?`<circle cx="76" cy="78" r="14" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width="2"/>${sym(enh[0],76,78,.58,enh[1])}`:""}`;
+  }else{
+    inner=`<rect width="100" height="100" fill="${hsl(hue,62,84)}"/>${decor(h,"#ffffff",6)}${sym(emblemFor(name,key),50,50,1.9,hsl(hue+180,72,45))}`;
+  }
+  const svg=`<svg viewBox="0 0 100 100" role="img" aria-label="${esc(name)}" focusable="false">${inner}</svg>`;
+  iconCache.set(cacheKey,svg);
+  return svg;
+}
+function tileArt(c){
+  const ed=c.edition?" edition-"+c.edition.toLowerCase():"";
+  const seal=c.seal?`<span class="seal-dot seal-${c.seal.toLowerCase()}" title="${esc(c.seal)} Seal"></span>`:"";
+  return `<span class="tile-art${ed}">${itemIcon(c)}${seal}</span>`;
+}
+
 /* desbloqueios */
 function buildUnlocks(){
-  const mk=(list,el)=>{el.innerHTML=list.map(c=>
-    `<label class="unlock"><input type="checkbox" data-key="${c[0]}" ${locked.has(c[0])?"":"checked"}> ${esc(c[1])}${c[4]?"":' <span class="tag-lock">bloqueado no perfil novo</span>'}</label>`).join("");};
-  mk(DATA.JOKERS,$("unlockJokers"));mk(DATA.VOUCHERS,$("unlockVouchers"));
+  const mk=(list,el,set)=>{el.innerHTML=list.map(c=>
+    `<label class="unlock"><input type="checkbox" data-key="${c[0]}" ${locked.has(c[0])?"":"checked"}><span class="mini-icon">${itemIcon({key:c[0],name:c[1],set:set,rarity:c[2]})}</span><span>${esc(c[1])}${c[4]?"":' <span class="tag-lock">bloqueado no perfil novo</span>'}</span></label>`).join("");};
+  mk(DATA.JOKERS,$("unlockJokers"),"Joker");mk(DATA.VOUCHERS,$("unlockVouchers"),"Voucher");
   document.querySelectorAll(".unlock input").forEach(cb=>cb.addEventListener("change",()=>{
     if(cb.checked)locked.delete(cb.dataset.key);else locked.add(cb.dataset.key);
     saveLocked();updateUnlockCount();
@@ -262,14 +474,18 @@ $("btnUnlockDefault").addEventListener("click",()=>{
 let currentSeed="",currentDeck="ghost",currentOutput="";
 const RARITY={1:"Common",2:"Uncommon",3:"Rare",4:"Legendary"};
 function cardTile(c,idx){
-  const cls="tile set-"+String(c.set||"").toLowerCase()+(c.spawns?" soul":"");
+  const cls="tile set-"+String(c.set||"").toLowerCase()+(c.spawns?" soul":"")+(c.edition?" ed-"+c.edition.toLowerCase():"");
   const meta=[c.set,RARITY[c.rarity]||"",c.edition||"",c.seal?c.seal+" Seal":""].filter(Boolean).join(" · ");
   return `<div class="${cls}" data-name="${esc(fmtCard(c).toLowerCase())}">
     ${idx!=null?`<span class="tile-idx">${idx}</span>`:""}
+    ${tileArt(c)}
     <span class="tile-name">${esc(c.name)}</span>
     <span class="tile-meta">${esc(meta)}</span>
-    ${c.spawns?`<span class="tile-spawn">→ ${esc(c.spawns.name)}</span>`:""}
+    ${c.spawns?`<span class="tile-spawn"><span class="mini-icon">${itemIcon(c.spawns)}</span>→ ${esc(c.spawns.name)}</span>`:""}
   </div>`;
+}
+function topoTile(item,cls,meta){
+  return `<div class="tile ${cls}" data-name="${esc(item.name.toLowerCase())}">${tileArt(item)}<span class="tile-name">${esc(item.name)}</span><span class="tile-meta">${esc(meta)}</span></div>`;
 }
 function parseCardsPerAnte(){
   const raw=$("cardsInput").value.split(",").map(x=>parseInt(x,10));
@@ -318,14 +534,14 @@ function analyzeAndRender(seed){
    <article class="ante">
      <h3>==ANTE ${an.ante}==</h3>
      <div class="ante-topo">
-       <div class="topo-item"><h4>Voucher</h4><div class="tile set-voucher" data-name="${esc(an.voucher.toLowerCase())}"><span class="tile-name">${esc(an.voucher)}</span><span class="tile-meta">Voucher</span></div></div>
-       <div class="topo-item"><h4>Boss</h4><div class="tile set-boss" data-name="${esc(an.boss.toLowerCase())}"><span class="tile-name">${esc(an.boss)}</span><span class="tile-meta">Boss Blind</span></div></div>
-       <div class="topo-item"><h4>Tags</h4><div class="tags-row">${an.tags.map(t=>`<div class="tile set-tag" data-name="${esc(t.toLowerCase())}"><span class="tile-name">${esc(t)}</span><span class="tile-meta">Tag</span></div>`).join("")}</div></div>
+       <div class="topo-item"><h4>Voucher</h4>${topoTile({key:an.voucherKey,name:an.voucher,set:"Voucher"},"set-voucher","Voucher")}</div>
+       <div class="topo-item"><h4>Boss</h4>${topoTile({key:(DATA.BLINDS.find(b=>b[1]===an.boss)||[])[0]||an.boss,name:an.boss,set:"Boss"},"set-boss","Boss Blind")}</div>
+       <div class="topo-item"><h4>Tags</h4><div class="tags-row">${an.tags.map(t=>topoTile({key:(DATA.TAGS.find(x=>x[1]===t)||[])[0]||t,name:t,set:"Tag"},"set-tag","Tag")).join("")}</div></div>
      </div>
      <h4>Shop Queue</h4>
      <div class="fila">${an.queue.map((c,i)=>cardTile(c,i+1)).join("")}</div>
      ${an.shops.map(s=>`<h4>${s.visit} Shop — Packs</h4>`+
-       s.packs.map(p=>`<p class="pacote"><strong>${esc(p.name)}:</strong></p><div class="fila">${p.contents.map(c=>cardTile(c)).join("")}</div>`).join("")).join("")}
+       s.packs.map(p=>`<p class="pacote"><span class="pack-icon">${itemIcon({key:p.key,name:p.name,set:"Pack",kind:p.kind})}</span><strong>${esc(p.name)}:</strong></p><div class="fila">${p.contents.map(c=>cardTile(c)).join("")}</div>`).join("")).join("")}
    </article>`).join("");
   applySearch(false);
 }
