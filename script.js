@@ -617,7 +617,7 @@ const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuÃ
 const packSprites=new Map(); // pack key -> object URL do sprite individual
 function sheetSliceHtml(cell,cls){
   if(cell&&cell.sheet==="boosters"){
-    const ps=packSprites.get(cell.key);return ps?`<img class="user-sprite" src="${ps}" alt="">`:"";
+    return `<img class="user-sprite" src="pack-${cell.key}.png" alt="">`;
   }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
