@@ -9,7 +9,7 @@ Ferramenta no navegador para analisar uma seed de **Balatro** ante por ante e ca
 - **Analisador estilo The Soul**: seed, deck e desbloqueios do perfil → antes 1–8 com Boss Blind, voucher, tags de skip, fila da loja com edições e pacotes com conteúdo, incluindo The Soul → Joker lendário.
 - **Ghost Deck + White Stake** como padrão, com espectrais na loja.
 - **Seletor de desbloqueios** dos 150 jokers e 32 vouchers, salvo no navegador. Ajuste ao seu perfil: item bloqueado sorteado é redesenhado no mesmo slot, como no jogo.
-- **IA evolutiva** que busca seeds reais de 8 caracteres por objetivo exato: The Soul/lendário, Perkeo, joker-alvo na loja do ante 1, raro, espectral na loja Ghost ou voucher-alvo.
+- **IA evolutiva** que busca seeds reais de 8 caracteres por objetivo exato: The Soul/lendário, Perkeo, joker-alvo, voucher-alvo e ante-alvo (1–8) digitados pelo usuário — os objetivos valem até o ante-alvo, inclusive — além de raro e espectral na loja Ghost.
 - **Biblioteca de seeds** salva no navegador, com busca e exportação.
 - **Sprites locais do usuário** (opcional): em “Usar meus sprites (local)”, imagens do próprio usuário são casadas com os itens pelo nome do arquivo (ex.: `j_blueprint.png`, `blueprint.png` ou `Blueprint.png`), ou as sprite sheets inteiras dele (`Jokers.png`, `Tarots.png`, `Vouchers.png`, `tags.png`, `BlindChips.png`, `Enhancers.png`, `Editions.png`, `8BitDeck.png`, `stickers.png`) são fatiadas localmente no navegador dele pelas posições de grade de cada item; substituem as fotinhas originais onde há correspondência. Ficam salvas só no navegador dele (IndexedDB), nunca são enviadas a servidor nenhum e não fazem parte do projeto/repo; o botão “Remover meus sprites” volta às fotinhas originais.
 
