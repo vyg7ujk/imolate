@@ -614,9 +614,10 @@ function itemIcon(item){
    Onde houver sprite correspondente, ele substitui a fotinha original. */
 const userSprites=new Map();
 const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuário
+const packSprites=new Map(); // pack key -> object URL do sprite individual
 function sheetSliceHtml(cell,cls){
   if(cell&&cell.sheet==="boosters"){
-    return `<img class="user-sprite" src="pack-${cell.key}.png" alt="">`;
+    const ps=packSprites.get(cell.key);return ps?`<img class="user-sprite" src="${ps}" alt="">`:"";
   }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
@@ -1037,6 +1038,19 @@ async function loadRepoSheets(){
     rows.forEach((img,r)=>cx.drawImage(img,0,r*rows[0].height));
     const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
     if(blob)files.push(new File([blob],"Boosters.png",{type:"image/png"}));
+    /* sprites individuais dos packs: arquivo guarda base64 em texto */
+    await Promise.all(BOOSTERS.map(async b=>{
+      try{
+        const res=await fetch("pack-"+b.key+".png");
+        if(!res.ok)return;
+        const txt=(await res.text()).trim();
+        const bin=atob(txt);
+        const bytes=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+        packSprites.set(b.key,URL.createObjectURL(new Blob([bytes],{type:"image/png"})));
+      }catch(e){}
+    }));
+    refreshSpriteViews();
   }catch(e){/* sem tiras: packs ficam com a fotinha original */}
   if(files.length)await handleSpriteFiles(files);
 }
