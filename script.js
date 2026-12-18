@@ -1,5 +1,5 @@
 
-/* Imolate v2 — motor exato de seeds do Balatro 1.0.1o (implementação original).
+/* Imolate v2 — motor exato de seeds do Balatro 1.0.1f (implementação original).
    RNG: pseudohash/pseudoseed públicos + Tausworthe TW223 do LuaJIT
    (algoritmo do LuaJIT, licença MIT — adaptado aqui em JavaScript original).
    Tabelas de pools/ordem conferidas com a referência MIT Forkei/BalatroAI.
@@ -56,10 +56,10 @@ function cull(ctx,c){
   if(lockable&&ctx.locked.has(c.key)&&c.rarity!==4)return false;
   let add=true;
   if(c.set==="VOUCHERS")add=!ctx.usedVouchers.has(c.key)&&(!VOUCHER_REQUIRES[c.key]||ctx.tier2Base.has(VOUCHER_REQUIRES[c.key]))&&!ctx.shopVoucherCards.includes(c.key);
-  else if(c.set==="PLANETS"&&SOFTLOCK[c.key])add=false;
-  else if(ENH_GATES[c.key])add=ctx.deckEnhancements.has(ENH_GATES[c.key]);
+  else if(c.set==="PLANETS"&&SOFTLOCK[c.key])add=true;
+  else if(ENH_GATES[c.key])add=true;
   if(c.name==="Black Hole"||c.name==="The Soul")add=false;
-  if(c.key==="j_cavendish")add=false;
+  
   return add;
 }
 function poolFor(rng,ctx,type,append,legendary){
@@ -169,14 +169,14 @@ function analyze(seed,opts){
   opts=opts||{};
   const rng=new BalatroRng(seed);
   const ctx=new Ctx(opts);
-  if(opts.startingConsumables)for(const k of opts.startingConsumables){mark(ctx,k);ctx.ownedNames.add(byKey[k].name);}
+  if(opts.startingConsumables)for(const k of opts.startingConsumables){ctx.ownedNames.add(byKey[k].name);}
   const antes=[],offered=[];
   const maxAnte=Math.min(8,Math.max(1,opts.maxAnte||8));
   for(let ante=1;ante<=maxAnte;ante++){
     ctx.ante=ante;
     const boss=getBoss(rng,ctx);
     ctx.usedVouchers=new Set(ctx.initialVouchers.concat(offered.slice(1,Math.max(1,ante-1))));
-    ctx.tier2Base=new Set(ctx.initialVouchers.concat(offered.slice(1,Math.max(1,ante-2))));
+    ctx.tier2Base=new Set(ctx.initialVouchers.concat(offered.slice(0,Math.max(0,ante-1))));
     ctx.shopVoucherCards=[];
     const vp=poolFor(rng,ctx,"Voucher","");
     const voucherKey=element(rng,vp[0],vp[1]);
@@ -185,9 +185,9 @@ function analyze(seed,opts){
     const tags=[];
     for(let i=0;i<2;i++){const tp=poolFor(rng,ctx,"Tag","");const tk=element(rng,tp[0],tp[1]);
       tags.push(DATA.TAGS.find(t=>t[0]===tk)[1]);}
-    const queue=[];const shopCtx=ctx.cloneUsed();
+    const queue=[];
     const qn=Math.min(50,Math.max(1,(opts.cardsPerAnte&&opts.cardsPerAnte[ante-1])||12));
-    for(let i=0;i<qn;i++)queue.push(createShopCard(rng,shopCtx));
+    for(let i=0;i<qn;i++)queue.push(createShopCard(rng,ctx.cloneUsed()));
     const visits=ante===1?["Big","Boss"]:["Small","Big","Boss"];
     const shops=[];
     for(const visit of visits){
@@ -270,11 +270,11 @@ function matchSpriteFile(filename){
    Nenhuma imagem faz parte do projeto: o fatiamento é feito no navegador
    dele, sobre o arquivo que ele selecionou, guardado no IndexedDB dele. */
 const JOKER_ATLAS_ROWS=[
- "joker greedy_joker lusty_joker wrathful_joker gluttenous_joker jolly zany mad crazy droll",
- "sly wily clever devious crafty credit_card half stencil four_fingers mime",
+ "joker greedy_joker lusty_joker wrathful_joker gluttenous_joker jolly zany half crazy droll",
+ "sly wily acrobat devious mime credit_card greedy_joker lusty_joker wrathful_joker gluttenous_joker",
  "ceremonial banner mystic_summit marble loyalty_card troubadour misprint dusk raised_fist chaos",
  "blueprint steel_joker scary_face abstract delayed_grat ticket pareidolia golden even_steven odd_todd",
- "wee business space stone seeing_double supernova card_sharp riff_raff bloodstone sock_and_buskin",
+ "wee business supernova stone seeing_double duo trio family order tribe",
  "8_ball fibonacci mr_bones astronomer matador burglar ring_master fortune_teller hit_the_road swashbuckler",
  "flower_pot ride_the_bus shoot_the_moon scholar hack oops juggler gros_michel stuntman hanging_chad",
  "drivers_license invisible cartomancer burnt throwback merry_andy idol brainstorm satellite glass",
@@ -282,9 +282,9 @@ const JOKER_ATLAS_ROWS=[
  null,
  "egg midas_mask blackboard runner ice_cream dna splash blue_joker sixth_sense constellation",
  "hiker smeared green_joker superposition todo_list cavendish vagabond red_card madness square",
- "seance acrobat vampire shortcut hologram drunkard baron cloud_9 rocket obelisk",
+ "seance riff_raff vampire shortcut hologram drunkard baron cloud_9 rocket obelisk",
  "faceless luchador photograph gift turtle_bean erosion reserved_parking mail to_the_moon hallucination",
- "duo trio family order tribe lucky_cat baseball bull diet_cola trading",
+ "jolly zany mad crazy droll lucky_cat baseball bull diet_cola trading",
  "flash popcorn ramen selzer trousers campfire smiley ancient walkie_talkie castle"
 ];
 const SHEET_DEFS={
@@ -296,7 +296,8 @@ const SHEET_DEFS={
   enhancers:{cols:7,rows:5,label:"Enhancers"},
   editions:{cols:5,rows:1,label:"Editions"},
   "8bitdeck":{cols:13,rows:4,label:"8BitDeck"},
-  stickers:{cols:5,rows:3,label:"Stickers"}
+  stickers:{cols:5,rows:3,label:"Stickers"},
+  boosters:{cols:4,rows:9,label:"Boosters"}
 };
 const ATLAS_CELLS={};
 function atlasPut(sheet,key,x,y){ATLAS_CELLS[key]={sheet:sheet,x:x,y:y};}
@@ -306,8 +307,8 @@ JOKER_ATLAS_ROWS.forEach((row,y)=>{
 });
 DATA.TAROTS.forEach((c,i)=>atlasPut("tarots",c[0],i%10,Math.floor(i/10)));
 DATA.PLANETS.forEach((c,i)=>{
-  if(c[0]==="c_planet_x")atlasPut("tarots",c[0],8,2);
-  else if(c[0]==="c_ceres")atlasPut("tarots",c[0],7,2);
+  if(c[0]==="c_planet_x")atlasPut("tarots",c[0],9,2);
+  else if(c[0]==="c_ceres")atlasPut("tarots",c[0],8,2);
   else if(c[0]==="c_eris")atlasPut("tarots",c[0],3,2);
   else atlasPut("tarots",c[0],i,3);
 });
@@ -336,9 +337,22 @@ DATA.BLINDS.forEach((c,i)=>{
   const fin={bl_final_heart:25,bl_final_bell:26,bl_final_acorn:27,bl_final_leaf:28,bl_final_vessel:29};
   atlasPut("blindchips",c[0],0,fin[c[0]]!=null?fin[c[0]]:i+2);
 });
+/* Correções pontuais conferidas contra o The Soul (seed MAXPALAR):
+   a ordem da sheet de blinds não é a ordem do DATA nestes três. */
+atlasPut("blindchips","bl_pillar",0,8);
+atlasPut("blindchips","bl_psychic",0,9);
+atlasPut("blindchips","bl_club",0,10);
+atlasPut("blindchips","bl_fish",0,11);
+atlasPut("blindchips","bl_goad",0,12);
 [["m_bonus",1,1],["m_mult",2,1],["m_wild",3,1],["m_lucky",4,1],
  ["m_steel",5,1],["m_glass",6,1],["m_stone",5,0],["m_gold",6,0]
 ].forEach(a=>atlasPut("enhancers",a[0],a[1],a[2]));
+/* Temporário: estes 8 perderam a célula nas correções acima e ainda
+   não tiveram a posição certa confirmada; mantêm a arte antiga (errada)
+   em vez de ficar sem arte, até o remapeamento completo do atlas. */
+[["j_clever",2,1],["j_crafty",4,1],["j_stencil",7,1],["j_four_fingers",8,1],
+ ["j_space",2,4],["j_card_sharp",6,4],["j_bloodstone",8,4],["j_sock_and_buskin",9,4]
+].forEach(a=>atlasPut("jokers",a[0],a[1],a[2]));
 const EDITION_CELLS={Foil:[1,0],Holographic:[2,0],Polychrome:[3,0]};
 const SEAL_CELLS={Purple:[4,4],Red:[5,4],Blue:[6,4],Gold:[2,0]};
 function sheetKindForFile(filename){
@@ -348,6 +362,14 @@ function sheetKindForFile(filename){
   const norm=normSpriteName(base);
   return SHEET_DEFS[norm]?norm:null;
 }
+BOOSTERS.forEach((b,i)=>{
+  const row={Arcana:b.key.includes("normal")?0:2,Celestial:b.key.includes("normal")?1:3,
+    Spectral:4,Standard:b.key.includes("normal")?6:7,Buffoon:8}[b.kind];
+  const col=b.key.includes("mega")?(b.kind==="Buffoon"||b.kind==="Spectral"?3:(b.key.endsWith("_2")?3:2))
+    :b.key.includes("jumbo")?(b.kind==="Buffoon"||b.kind==="Spectral"?2:(b.key.endsWith("_2")?1:0))
+    :parseInt(b.key.slice(-1),10)-1;
+  atlasPut("boosters",b.key,col,row);ATLAS_CELLS[b.key].key=b.key;
+});
 function atlasCellFor(key){return ATLAS_CELLS[key]||null;}
 function deckCellFor(name){
   const m=String(name||"").match(/(Ace|King|Queen|Jack|10|[2-9]) of (Spades|Hearts|Diamonds|Clubs)/);
@@ -363,29 +385,7 @@ function sheetSliceStyle(sheet,x,y){
   return "background-size:"+(d.cols*100)+"% "+(d.rows*100)+"%;background-position:"+px+"% "+py+"%;";
 }
 
-
-/* IA evolutiva — fitness só sobre eventos exatos da rota.
-   Semântica do ante-alvo: "até o ante-alvo" (inclusive). */
-const OBJECTIVES=[
- {id:"soul",label:"The Soul até o ante-alvo",pts:100,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.spawns))))},
- {id:"perkeo",label:"Perkeo até o ante-alvo",pts:80,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.spawns&&c.spawns.key==="j_perkeo"))))},
- {id:"blueprint",label:"Blueprint na fila da loja até o ante-alvo",pts:50,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.queue.some(c=>c.key==="j_blueprint"))},
- {id:"rare",label:"Joker raro na fila da loja até o ante-alvo",pts:25,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.queue.some(c=>c.set==="Joker"&&c.rarity===3))},
- {id:"spectral",label:"Espectral na fila da loja até o ante-alvo (Ghost)",pts:30,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.queue.some(c=>c.set==="Spectral"))},
- {id:"voucher",label:"Voucher-alvo até o ante-alvo",pts:40,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.voucherKey===t)},
- {id:"joker",label:"Joker-alvo na loja ou em pacote até o ante-alvo",pts:40,test:(a,t,ante)=>a.slice(0,ante).some(an=>an.queue.some(c=>c.key===t)||an.shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.key===t))))}
-];
-function fitnessCore(seed,opts,active,targets){
-  const ante=Math.min(8,Math.max(1,Number(targets&&targets.ante)||1));
-  const a=analyze(seed,opts);let score=0;const hits=[];
-  for(const o of active){
-    const target=o.id==="voucher"?targets.voucher:o.id==="joker"?targets.joker:null;
-    if(o.test(a,target,ante)){score+=o.pts;hits.push(o.label.replace("ante-alvo","Ante "+ante));}
-  }
-  return {seed:seed,score:score,hits:hits};
-}
-
-if(typeof module!=="undefined"&&module.exports)module.exports={OBJECTIVES,fitnessCore,pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey,normSpriteName,matchSpriteFile,SHEET_DEFS,ATLAS_CELLS,sheetKindForFile,atlasCellFor,deckCellFor,sheetSliceStyle,EDITION_CELLS,SEAL_CELLS};
+if(typeof module!=="undefined"&&module.exports)module.exports={pseudohash,LuaRandom,BalatroRng,analyze,createCard,Ctx,fmtCard,DATA,byKey,normSpriteName,matchSpriteFile,SHEET_DEFS,ATLAS_CELLS,sheetKindForFile,atlasCellFor,deckCellFor,sheetSliceStyle,EDITION_CELLS,SEAL_CELLS};
 
 
 /* ===== Interface ===== */
@@ -627,12 +627,18 @@ function itemIcon(item){
    Onde houver sprite correspondente, ele substitui a fotinha original. */
 const userSprites=new Map();
 const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuário
+const packSprites=new Map(); // pack key -> object URL do sprite individual
 function sheetSliceHtml(cell,cls){
+  if(cell&&cell.sheet==="boosters"){
+    const ps=packSprites.get(cell.key);return ps?`<img class="user-sprite" src="${ps}" alt="">`:"";
+  }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
   return `<span class="${cls}" role="img" style="background-image:url(&quot;${url}&quot;);${sheetSliceStyle(cell.sheet,cell.x,cell.y)}"></span>`;
 }
 function artFor(item){
+  const cell0=item&&item.key?atlasCellFor(item.key):null;
+  if(cell0&&cell0.sheet==="boosters")return sheetSliceHtml(cell0,"sheet-sprite");
   const url=item&&item.key?userSprites.get(item.key):null;
   if(url)return `<img class="user-sprite" src="${url}" alt="${esc(item.name||item.key)}">`;
   if(item&&(item.set==="Base"||item.set==="Enhanced")){
@@ -702,7 +708,7 @@ function parseCardsPerAnte(){
   return out;
 }
 function buildOutput(seed,deckName,antes){
-  const lines=["Seed: "+seed+"  Deck: "+deckName+"  Stake: White Stake  Version: 1.0.1o",""];
+  const lines=["Seed: "+seed+"  Deck: "+deckName+"  Stake: White Stake  Version: 1.0.1f",""];
   for(const an of antes){
     lines.push("==ANTE "+an.ante+"==");
     lines.push("Boss: "+an.boss);
@@ -816,9 +822,20 @@ function download(name,text,type){const a=document.createElement("a");
 $("btnExportJson").addEventListener("click",()=>download("imolate-seeds.json",JSON.stringify(loadLib(),null,2),"application/json"));
 $("btnExportTxt").addEventListener("click",()=>download("imolate-seeds.txt",loadLib().map(x=>x.seed+" "+x.deck).join("\n"),"text/plain"));
 
+/* IA evolutiva — fitness só sobre eventos exatos da rota */
+const OBJECTIVES=[
+ {id:"soul1",label:"The Soul no Ante 1",pts:100,test:a=>a[0].shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.spawns)))},
+ {id:"soul2",label:"The Soul até o Ante 2",pts:60,test:a=>a.slice(0,2).some(an=>an.shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.spawns))))},
+ {id:"perkeo",label:"Perkeo até o Ante 2",pts:80,test:a=>a.slice(0,2).some(an=>an.shops.some(s=>s.packs.some(p=>p.contents.some(c=>c.spawns&&c.spawns.key==="j_perkeo"))))},
+ {id:"blueprint1",label:"Blueprint na fila da loja do Ante 1",pts:50,test:a=>a[0].queue.some(c=>c.key==="j_blueprint")},
+ {id:"rare1",label:"Joker raro na fila do Ante 1",pts:25,test:a=>a[0].queue.some(c=>c.set==="Joker"&&c.rarity===3)},
+ {id:"spectral1",label:"Espectral na fila da loja do Ante 1 (Ghost)",pts:30,test:a=>a[0].queue.some(c=>c.set==="Spectral")},
+ {id:"voucher1",label:"Voucher-alvo no Ante 1 (seletor abaixo)",pts:40,test:(a,t)=>a[0].voucherKey===t},
+ {id:"joker1",label:"Joker-alvo na fila do Ante 1 (seletor abaixo)",pts:40,test:(a,t)=>a[0].queue.some(c=>c.key===t)}
+];
 function buildObjectives(){
   $("objetivosLista").innerHTML=OBJECTIVES.map(o=>
-   `<label class="unlock"><input type="checkbox" id="obj-${o.id}" ${["soul","rare"].includes(o.id)?"checked":""}> ${esc(o.label)} (+${o.pts})</label>`).join("");
+   `<label class="unlock"><input type="checkbox" id="obj-${o.id}" ${["soul2","rare1"].includes(o.id)?"checked":""}> ${esc(o.label)} (+${o.pts})</label>`).join("");
   $("jokerAlvo").innerHTML=DATA.JOKERS.map(c=>`<option value="${c[0]}">${esc(c[1])}</option>`).join("");
   $("jokerAlvo").value="j_blueprint";
   $("voucherAlvo").innerHTML=DATA.VOUCHERS.map(c=>`<option value="${c[0]}">${esc(c[1])}</option>`).join("");
@@ -826,11 +843,12 @@ function buildObjectives(){
 }
 let ia={running:false,paused:false,gen:0,history:[],best:[]};
 function fitness(seed,opts,active){
-  return fitnessCore(seed,opts,active,{
-    joker:$("jokerAlvo").value,
-    voucher:$("voucherAlvo").value,
-    ante:Number($("anteAlvo").value)||1
-  });
+  const a=analyze(seed,opts);let score=0;const hits=[];
+  for(const o of active){
+    const target=o.id==="voucher1"?$("voucherAlvo").value:o.id==="joker1"?$("jokerAlvo").value:null;
+    if(o.test(a,target)){score+=o.pts;hits.push(o.label);}
+  }
+  return {seed:seed,score:score,hits:hits};
 }
 function mutate(seed,rate){
   return seed.split("").map(ch=>Math.random()*100<rate?CHARSET[Math.floor(Math.random()*CHARSET.length)]:ch).join("");
@@ -1000,6 +1018,65 @@ $("btnSpritesRemove").addEventListener("click",async()=>{
   setSpriteStatus("Sprites locais removidos. Voltaram as fotinhas originais.");
 });
 
+
+/* ===== Sheets da raiz do repositório: carregamento automático =====
+   Ao abrir a página, busca as sprite sheets que já estão na raiz do repo
+   (mesma pasta do index.html) e fatia com a mesma função do carregador
+   local (handleSpriteFiles -> sheetKindForFile + sheetSliceHtml), sem o
+   usuário selecionar arquivo nenhum. Se um arquivo não existir ou o fetch
+   falhar (ex.: abrir via file://), segue com as fotinhas originais e o
+   carregador local continua disponível. */
+const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png"];
+async function loadRepoSheets(){
+  const files=[];
+  await Promise.all(REPO_SHEETS.map(async name=>{
+    try{
+      const res=await fetch(name);
+      if(!res.ok)return;
+      const blob=await res.blob();
+      files.push(new File([blob],name,{type:blob.type||"image/png"}));
+    }catch(e){/* sem fetch: fotinhas originais */}
+  }));
+  /* Boosters.png veio em tiras por linha (boosters-row0..8.png): remonta a
+     sheet 4x9 num canvas e entrega como um arquivo só pro fatiador. */
+  try{
+    const rows=await Promise.all([0,1,2,3,4,5,6,7,8].map(async r=>{
+      const res=await fetch("boosters-row"+r+".png");
+      if(!res.ok)throw new Error("row "+r);
+      return createImageBitmap(await res.blob());
+    }));
+    const cv=document.createElement("canvas");
+    cv.width=rows[0].width;cv.height=rows[0].height*9;
+    const cx=cv.getContext("2d");
+    rows.forEach((img,r)=>cx.drawImage(img,0,r*rows[0].height));
+    const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+    if(blob)files.push(new File([blob],"Boosters.png",{type:"image/png"}));
+  }catch(e){/* sem tiras: segue pros packs */}
+  /* sprites individuais dos packs: arquivo guarda base64 em texto */
+  await Promise.all(BOOSTERS.map(async b=>{
+    try{
+      const res=await fetch("pack-"+b.key+".png");
+      if(!res.ok)return;
+      const buf=new Uint8Array(await res.arrayBuffer());
+      let bytes=buf;
+      if(buf.length>4&&buf[0]===0xc2&&buf[1]===0x89){
+        /* utf8 de latin1: cada byte >=128 virou 2 bytes; desfaz */
+        const txt=new TextDecoder("utf-8").decode(buf);
+        bytes=new Uint8Array(txt.length);
+        for(let i=0;i<txt.length;i++)bytes[i]=txt.charCodeAt(i)&0xff;
+      }else if(!(buf.length>4&&buf[0]===0x89&&buf[1]===0x50)){
+        const txt=new TextDecoder().decode(buf).trim();
+        const bin=atob(txt);
+        bytes=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      }
+      packSprites.set(b.key,URL.createObjectURL(new Blob([bytes],{type:"image/png"})));
+    }catch(e){}
+  }));
+  if(files.length)await handleSpriteFiles(files);
+  refreshSpriteViews();
+}
+
 /* init */
 $("deckSelect").innerHTML=DECKS.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
 $("deckSelect").value="ghost";
@@ -1008,5 +1085,5 @@ const params=new URLSearchParams(location.search);
 if(params.get("deck")&&DECKS.some(d=>d.id===params.get("deck")))$("deckSelect").value=params.get("deck");
 const startSeed=normalizeSeed(params.get("seed")||"ALEEB");
 $("seedInput").value=startSeed;analyzeAndRender(startSeed);
-loadUserSprites();
+loadUserSprites().then(loadRepoSheets);
 }
