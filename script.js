@@ -270,11 +270,11 @@ function matchSpriteFile(filename){
    Nenhuma imagem faz parte do projeto: o fatiamento é feito no navegador
    dele, sobre o arquivo que ele selecionou, guardado no IndexedDB dele. */
 const JOKER_ATLAS_ROWS=[
- "joker greedy_joker lusty_joker wrathful_joker gluttenous_joker jolly zany mad crazy droll",
- "sly wily clever devious crafty credit_card half stencil four_fingers mime",
+ "joker greedy_joker lusty_joker wrathful_joker gluttenous_joker jolly zany half crazy droll",
+ "sly wily acrobat devious mime credit_card greedy_joker lusty_joker wrathful_joker gluttenous_joker",
  "ceremonial banner mystic_summit marble loyalty_card troubadour misprint dusk raised_fist chaos",
  "blueprint steel_joker scary_face abstract delayed_grat ticket pareidolia golden even_steven odd_todd",
- "wee business space stone seeing_double supernova card_sharp riff_raff bloodstone sock_and_buskin",
+ "wee business supernova stone seeing_double duo trio family order tribe",
  "8_ball fibonacci mr_bones astronomer matador burglar ring_master fortune_teller hit_the_road swashbuckler",
  "flower_pot ride_the_bus shoot_the_moon scholar hack oops juggler gros_michel stuntman hanging_chad",
  "drivers_license invisible cartomancer burnt throwback merry_andy idol brainstorm satellite glass",
@@ -282,9 +282,9 @@ const JOKER_ATLAS_ROWS=[
  null,
  "egg midas_mask blackboard runner ice_cream dna splash blue_joker sixth_sense constellation",
  "hiker smeared green_joker superposition todo_list cavendish vagabond red_card madness square",
- "seance acrobat vampire shortcut hologram drunkard baron cloud_9 rocket obelisk",
+ "seance riff_raff vampire shortcut hologram drunkard baron cloud_9 rocket obelisk",
  "faceless luchador photograph gift turtle_bean erosion reserved_parking mail to_the_moon hallucination",
- "duo trio family order tribe lucky_cat baseball bull diet_cola trading",
+ "jolly zany mad crazy droll lucky_cat baseball bull diet_cola trading",
  "flash popcorn ramen selzer trousers campfire smiley ancient walkie_talkie castle"
 ];
 const SHEET_DEFS={
@@ -307,8 +307,8 @@ JOKER_ATLAS_ROWS.forEach((row,y)=>{
 });
 DATA.TAROTS.forEach((c,i)=>atlasPut("tarots",c[0],i%10,Math.floor(i/10)));
 DATA.PLANETS.forEach((c,i)=>{
-  if(c[0]==="c_planet_x")atlasPut("tarots",c[0],8,2);
-  else if(c[0]==="c_ceres")atlasPut("tarots",c[0],7,2);
+  if(c[0]==="c_planet_x")atlasPut("tarots",c[0],9,2);
+  else if(c[0]==="c_ceres")atlasPut("tarots",c[0],8,2);
   else if(c[0]==="c_eris")atlasPut("tarots",c[0],3,2);
   else atlasPut("tarots",c[0],i,3);
 });
@@ -337,9 +337,22 @@ DATA.BLINDS.forEach((c,i)=>{
   const fin={bl_final_heart:25,bl_final_bell:26,bl_final_acorn:27,bl_final_leaf:28,bl_final_vessel:29};
   atlasPut("blindchips",c[0],0,fin[c[0]]!=null?fin[c[0]]:i+2);
 });
+/* Correções pontuais conferidas contra o The Soul (seed MAXPALAR):
+   a ordem da sheet de blinds não é a ordem do DATA nestes três. */
+atlasPut("blindchips","bl_pillar",0,8);
+atlasPut("blindchips","bl_psychic",0,9);
+atlasPut("blindchips","bl_club",0,10);
+atlasPut("blindchips","bl_fish",0,11);
+atlasPut("blindchips","bl_goad",0,12);
 [["m_bonus",1,1],["m_mult",2,1],["m_wild",3,1],["m_lucky",4,1],
  ["m_steel",5,1],["m_glass",6,1],["m_stone",5,0],["m_gold",6,0]
 ].forEach(a=>atlasPut("enhancers",a[0],a[1],a[2]));
+/* Temporário: estes 8 perderam a célula nas correções acima e ainda
+   não tiveram a posição certa confirmada; mantêm a arte antiga (errada)
+   em vez de ficar sem arte, até o remapeamento completo do atlas. */
+[["j_clever",2,1],["j_crafty",4,1],["j_stencil",7,1],["j_four_fingers",8,1],
+ ["j_space",2,4],["j_card_sharp",6,4],["j_bloodstone",8,4],["j_sock_and_buskin",9,4]
+].forEach(a=>atlasPut("jokers",a[0],a[1],a[2]));
 const EDITION_CELLS={Foil:[1,0],Holographic:[2,0],Polychrome:[3,0]};
 const SEAL_CELLS={Purple:[4,4],Red:[5,4],Blue:[6,4],Gold:[2,0]};
 function sheetKindForFile(filename){
