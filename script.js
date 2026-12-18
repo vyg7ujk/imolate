@@ -990,6 +990,28 @@ $("btnSpritesRemove").addEventListener("click",async()=>{
   setSpriteStatus("Sprites locais removidos. Voltaram as fotinhas originais.");
 });
 
+
+/* ===== Sheets da raiz do repositório: carregamento automático =====
+   Ao abrir a página, busca as sprite sheets que já estão na raiz do repo
+   (mesma pasta do index.html) e fatia com a mesma função do carregador
+   local (handleSpriteFiles -> sheetKindForFile + sheetSliceHtml), sem o
+   usuário selecionar arquivo nenhum. Se um arquivo não existir ou o fetch
+   falhar (ex.: abrir via file://), segue com as fotinhas originais e o
+   carregador local continua disponível. */
+const REPO_SHEETS=["Jokers.png","Tarots.png","Vouchers.png","tags.png","BlindChips.png","Enhancers.png","Editions.png","stickers.png","8BitDeck.png"];
+async function loadRepoSheets(){
+  const files=[];
+  await Promise.all(REPO_SHEETS.map(async name=>{
+    try{
+      const res=await fetch(name);
+      if(!res.ok)return;
+      const blob=await res.blob();
+      files.push(new File([blob],name,{type:blob.type||"image/png"}));
+    }catch(e){/* sem fetch: fotinhas originais */}
+  }));
+  if(files.length)await handleSpriteFiles(files);
+}
+
 /* init */
 $("deckSelect").innerHTML=DECKS.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("");
 $("deckSelect").value="ghost";
@@ -998,5 +1020,5 @@ const params=new URLSearchParams(location.search);
 if(params.get("deck")&&DECKS.some(d=>d.id===params.get("deck")))$("deckSelect").value=params.get("deck");
 const startSeed=normalizeSeed(params.get("seed")||"ALEEB");
 $("seedInput").value=startSeed;analyzeAndRender(startSeed);
-loadUserSprites();
+loadUserSprites().then(loadRepoSheets);
 }
