@@ -617,7 +617,7 @@ const userSheets=new Map(); // kind -> object URL da sheet selecionada pelo usuÃ
 const packSprites=new Map(); // pack key -> object URL do sprite individual
 function sheetSliceHtml(cell,cls){
   if(cell&&cell.sheet==="boosters"){
-    return `<img class="user-sprite" src="pack-${cell.key}.png" alt="">`;
+    const ps=packSprites.get(cell.key);return ps?`<img class="user-sprite" src="${ps}" alt="">`:"";
   }
   const url=cell?userSheets.get(cell.sheet):null;
   if(!url)return "";
@@ -1045,9 +1045,13 @@ async function loadRepoSheets(){
       const res=await fetch("pack-"+b.key+".png");
       if(!res.ok)return;
       const buf=new Uint8Array(await res.arrayBuffer());
-      const isPng=buf.length>4&&buf[0]===0x89&&buf[1]===0x50;
       let bytes=buf;
-      if(!isPng){
+      if(buf.length>4&&buf[0]===0xc2&&buf[1]===0x89){
+        /* utf8 de latin1: cada byte >=128 virou 2 bytes; desfaz */
+        const txt=new TextDecoder("utf-8").decode(buf);
+        bytes=new Uint8Array(txt.length);
+        for(let i=0;i<txt.length;i++)bytes[i]=txt.charCodeAt(i)&0xff;
+      }else if(!(buf.length>4&&buf[0]===0x89&&buf[1]===0x50)){
         const txt=new TextDecoder().decode(buf).trim();
         const bin=atob(txt);
         bytes=new Uint8Array(bin.length);
