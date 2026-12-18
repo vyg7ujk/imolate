@@ -171,7 +171,8 @@ function analyze(seed,opts){
   const ctx=new Ctx(opts);
   if(opts.startingConsumables)for(const k of opts.startingConsumables){mark(ctx,k);ctx.ownedNames.add(byKey[k].name);}
   const antes=[],offered=[];
-  for(let ante=1;ante<=8;ante++){
+  const maxAnte=Math.min(8,Math.max(1,opts.maxAnte||8));
+  for(let ante=1;ante<=maxAnte;ante++){
     ctx.ante=ante;
     const boss=getBoss(rng,ctx);
     ctx.usedVouchers=new Set(ctx.initialVouchers.concat(offered.slice(1,Math.max(1,ante-1))));
@@ -185,7 +186,8 @@ function analyze(seed,opts){
     for(let i=0;i<2;i++){const tp=poolFor(rng,ctx,"Tag","");const tk=element(rng,tp[0],tp[1]);
       tags.push(DATA.TAGS.find(t=>t[0]===tk)[1]);}
     const queue=[];const shopCtx=ctx.cloneUsed();
-    for(let i=0;i<12;i++)queue.push(createShopCard(rng,shopCtx));
+    const qn=Math.min(50,Math.max(1,(opts.cardsPerAnte&&opts.cardsPerAnte[ante-1])||12));
+    for(let i=0;i<qn;i++)queue.push(createShopCard(rng,shopCtx));
     const visits=ante===1?["Big","Boss"]:["Small","Big","Boss"];
     const shops=[];
     for(const visit of visits){
@@ -257,10 +259,39 @@ $("btnUnlockDefault").addEventListener("click",()=>{
   saveLocked();buildUnlocks();});
 
 /* analisador */
-let currentSeed="",currentDeck="ghost";
-function cardChip(c){
-  const cls=c.spawns?"chip soul":c.set==="Joker"?"chip joker":c.set==="Spectral"?"chip spectral":"chip";
-  return `<span class="${cls}">${esc(fmtCard(c))}</span>`;
+let currentSeed="",currentDeck="ghost",currentOutput="";
+const RARITY={1:"Common",2:"Uncommon",3:"Rare",4:"Legendary"};
+function cardTile(c,idx){
+  const cls="tile set-"+String(c.set||"").toLowerCase()+(c.spawns?" soul":"");
+  const meta=[c.set,RARITY[c.rarity]||"",c.edition||"",c.seal?c.seal+" Seal":""].filter(Boolean).join(" · ");
+  return `<div class="${cls}" data-name="${esc(fmtCard(c).toLowerCase())}">
+    ${idx!=null?`<span class="tile-idx">${idx}</span>`:""}
+    <span class="tile-name">${esc(c.name)}</span>
+    <span class="tile-meta">${esc(meta)}</span>
+    ${c.spawns?`<span class="tile-spawn">→ ${esc(c.spawns.name)}</span>`:""}
+  </div>`;
+}
+function parseCardsPerAnte(){
+  const raw=$("cardsInput").value.split(",").map(x=>parseInt(x,10));
+  const out=[];
+  for(let i=0;i<8;i++){const v=raw[i]!=null&&!isNaN(raw[i])?raw[i]:(i===0?15:50);
+    out.push(Math.min(50,Math.max(1,v)));}
+  return out;
+}
+function buildOutput(seed,deckName,antes){
+  const lines=["Seed: "+seed+"  Deck: "+deckName+"  Stake: White Stake  Version: 1.0.1o",""];
+  for(const an of antes){
+    lines.push("==ANTE "+an.ante+"==");
+    lines.push("Boss: "+an.boss);
+    lines.push("Voucher: "+an.voucher);
+    lines.push("Tags: "+an.tags.join(", "));
+    lines.push("Shop Queue:");
+    an.queue.forEach((c,i)=>lines.push((i+1)+") "+fmtCard(c)));
+    for(const sh of an.shops)for(const pk of sh.packs)
+      lines.push(sh.visit+" Shop — "+pk.name+": "+pk.contents.map(fmtCard).join(", "));
+    lines.push("");
+  }
+  return lines.join("\n");
 }
 function analyzeAndRender(seed){
   seed=normalizeSeed(seed);
@@ -268,7 +299,10 @@ function analyzeAndRender(seed){
   $("seedErro").textContent="";
   currentSeed=seed;currentDeck=$("deckSelect").value;
   const deck=DECKS.find(d=>d.id===currentDeck);
-  const antes=analyze(seed,deckOpts());
+  const maxAnte=Math.min(8,Math.max(1,parseInt($("maxAnteInput").value,10)||8));
+  $("maxAnteInput").value=maxAnte;
+  const opts=Object.assign(deckOpts(),{maxAnte:maxAnte,cardsPerAnte:parseCardsPerAnte()});
+  const antes=analyze(seed,opts);
   let souls=0;const soulList=[];
   for(const an of antes)for(const s of an.shops)for(const p of s.packs)for(const c of p.contents)
     if(c.spawns){souls++;soulList.push("Ante "+an.ante+" "+s.visit+": "+c.spawns.name);}
@@ -278,21 +312,46 @@ function analyzeAndRender(seed){
     `<span class="chip">${souls}× The Soul</span>`+
     (soulList.length?`<div class="souls">✨ ${soulList.map(esc).join(" · ")}</div>`:"")+
     `<div class="explicacao">${esc(deck.note)} Rota sem compras/rerolls; voucher do ante 1 não comprado e os demais comprados, para o pool dos próximos antes. Comprar/reroll/usar consumível muda pools posteriores.</div>`;
+  currentOutput=buildOutput(seed,deck.name,antes);
+  $("outputText").value=currentOutput;
   $("antes").innerHTML=antes.map(an=>`
    <article class="ante">
-     <h3>Ante ${an.ante}</h3>
-     <p><strong>Boss:</strong> ${esc(an.boss)}<br>
-        <strong>Voucher:</strong> ${esc(an.voucher)}<br>
-        <strong>Tags:</strong> ${an.tags.map(esc).join(" · ")}</p>
-     <h4>Fila da loja (1–2 na primeira loja; resto via reroll/próximas lojas)</h4>
-     <ol class="fila">${an.queue.map(c=>`<li>${cardChip(c)}</li>`).join("")}</ol>
-     ${an.shops.map(s=>`<h4>Loja pós-${s.visit} Blind — pacotes</h4>`+
-       s.packs.map(p=>`<p class="pacote"><strong>${esc(p.name)}:</strong> ${p.contents.map(cardChip).join(" ")}</p>`).join("")).join("")}
+     <h3>==ANTE ${an.ante}==</h3>
+     <div class="ante-topo">
+       <div class="topo-item"><h4>Voucher</h4><div class="tile set-voucher" data-name="${esc(an.voucher.toLowerCase())}"><span class="tile-name">${esc(an.voucher)}</span><span class="tile-meta">Voucher</span></div></div>
+       <div class="topo-item"><h4>Boss</h4><div class="tile set-boss" data-name="${esc(an.boss.toLowerCase())}"><span class="tile-name">${esc(an.boss)}</span><span class="tile-meta">Boss Blind</span></div></div>
+       <div class="topo-item"><h4>Tags</h4><div class="tags-row">${an.tags.map(t=>`<div class="tile set-tag" data-name="${esc(t.toLowerCase())}"><span class="tile-name">${esc(t)}</span><span class="tile-meta">Tag</span></div>`).join("")}</div></div>
+     </div>
+     <h4>Shop Queue</h4>
+     <div class="fila">${an.queue.map((c,i)=>cardTile(c,i+1)).join("")}</div>
+     ${an.shops.map(s=>`<h4>${s.visit} Shop — Packs</h4>`+
+       s.packs.map(p=>`<p class="pacote"><strong>${esc(p.name)}:</strong></p><div class="fila">${p.contents.map(c=>cardTile(c)).join("")}</div>`).join("")).join("")}
    </article>`).join("");
+  applySearch(false);
 }
+function applySearch(scroll){
+  const terms=$("searchInput").value.split(",").map(t=>t.trim().toLowerCase()).filter(t=>t.length>=4);
+  let hits=0,first=null;
+  document.querySelectorAll("#antes .tile").forEach(t=>{
+    const hit=terms.length&&terms.some(term=>t.dataset.name.includes(term));
+    t.classList.toggle("hit",!!hit);
+    t.classList.toggle("dim",!!terms.length&&!hit);
+    if(hit){hits++;if(!first)first=t;}
+  });
+  $("searchStatus").textContent=terms.length?hits+" carta(s) encontrada(s) para: "+terms.join(", "):"";
+  if(scroll&&first)first.scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")applySearch(true);});
+$("btnDownload").addEventListener("click",()=>{
+  if(currentOutput)download("imolate-"+currentSeed+".txt",currentOutput,"text/plain");});
+$("btnUnlocks").addEventListener("click",()=>{
+  const el=$("desbloqueios");el.hidden=!el.hidden;
+  if(!el.hidden)el.scrollIntoView({behavior:"smooth"});});
 $("btnAnalisar").addEventListener("click",()=>analyzeAndRender($("seedInput").value));
 $("seedInput").addEventListener("keydown",e=>{if(e.key==="Enter")analyzeAndRender($("seedInput").value);});
 $("deckSelect").addEventListener("change",()=>{if(currentSeed)analyzeAndRender(currentSeed);});
+$("maxAnteInput").addEventListener("change",()=>{if(currentSeed)analyzeAndRender(currentSeed);});
+$("cardsInput").addEventListener("change",()=>{if(currentSeed)analyzeAndRender(currentSeed);});
 const CHARSET="ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789";
 function randomSeed(){let s="";for(let i=0;i<8;i++)s+=CHARSET[Math.floor(Math.random()*CHARSET.length)];return s;}
 $("btnAleatoria").addEventListener("click",()=>{const s=randomSeed();$("seedInput").value=s;analyzeAndRender(s);});

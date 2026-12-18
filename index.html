@@ -4,23 +4,29 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Imolate v2 — Analisador de Seeds Balatro</title>
-<link rel="stylesheet" href="style.css?v=20261218b">
+<link rel="stylesheet" href="style.css?v=20261218c">
 </head>
 <body>
 <header class="topo">
-  <h1>🃏 Imolate <span class="v2">v2</span></h1>
+  <h1>Imolate <span class="v2">v2</span></h1>
   <p class="subtitulo">Analisador de seeds de Balatro por ante + IA evolutiva que caça seed boa de verdade.</p>
-  <p class="aviso">✅ <strong>RNG exato do Balatro 1.0.1o</strong> (pseudohash/pseudoseed + LuaJIT), validado contra vetores conhecidos e analisador público. Padrão: <strong>Ghost Deck + White Stake</strong>. ⚠️ <strong>Ajuste os desbloqueios do seu perfil</strong> na seção abaixo — o padrão é “tudo desbloqueado” e, se o seu perfil não tem tudo, a seed não bate. A rota assume sem compras/rerolls na loja e nos pacotes (voucher do ante 1 tratado como não comprado e os dos demais antes como comprados, para o pool dos próximos antes); suas escolhas na run mudam pools posteriores.</p>
+  <p class="aviso">✅ <strong>RNG exato do Balatro 1.0.1o</strong> (pseudohash/pseudoseed + LuaJIT), validado contra vetores conhecidos e analisador público. Padrão: <strong>Ghost Deck + White Stake</strong>. ⚠️ <strong>Ajuste os desbloqueios do seu perfil</strong> em “Modify Unlocks” — o padrão é “tudo desbloqueado” e, se o seu perfil não tem tudo, a seed não bate. A rota assume sem compras/rerolls na loja e nos pacotes; suas escolhas na run mudam pools posteriores.</p>
 </header>
 
 <main>
-  <section class="painel" id="analisador">
-    <h2>🔎 Analisador de seed</h2>
-    <div class="controles">
-      <label>Seed
+  <div class="settings-output">
+    <section class="painel settings" id="analisador">
+      <h2>Settings</h2>
+      <div class="campo"><label for="seedInput">Seed:</label>
         <input id="seedInput" type="text" maxlength="8" placeholder="Ex.: ALEEB" autocomplete="off" spellcheck="false">
-      </label>
-      <label>Deck
+      </div>
+      <div class="campo"><label for="maxAnteInput">Max Ante:</label>
+        <input id="maxAnteInput" type="number" min="1" max="8" step="1" value="8">
+      </div>
+      <div class="campo"><label for="cardsInput">Cards per Ante:</label>
+        <input id="cardsInput" type="text" value="15,50,50,50,50,50,50,50" autocomplete="off" spellcheck="false" title="Cartas da fila da loja por ante, separadas por vírgula (máx. 50 por ante)">
+      </div>
+      <div class="campo"><label for="deckSelect">Deck:</label>
         <select id="deckSelect">
           <option value="ghost" selected>Ghost Deck</option>
           <option value="red">Red Deck</option>
@@ -38,23 +44,38 @@
           <option value="plasma">Plasma Deck</option>
           <option value="erratic">Erratic Deck</option>
         </select>
-      </label>
-      <label>Stake
-        <input type="text" value="White Stake" disabled aria-label="Stake fixo: White Stake">
-      </label>
-      <div class="botoes">
-        <button id="btnAnalisar" class="primario">Analisar</button>
-        <button id="btnAleatoria">🎲 Seed aleatória</button>
-        <button id="btnCopiarLink">🔗 Copiar link</button>
-        <button id="btnSalvarSeed">💾 Salvar na biblioteca</button>
       </div>
-    </div>
-    <p id="seedErro" class="erro" role="alert"></p>
-    <div id="resumoSeed" class="resumo"></div>
-    <div id="antes" class="antes"></div>
-  </section>
+      <div class="campo"><label for="stakeInput">Stake:</label>
+        <input id="stakeInput" type="text" value="White Stake" disabled aria-label="Stake fixo: White Stake">
+      </div>
+      <div class="campo"><label for="versionInput">Version:</label>
+        <input id="versionInput" type="text" value="1.0.1o" disabled aria-label="Versão reproduzida pelo motor: 1.0.1o">
+      </div>
+      <div class="botoes-coluna">
+        <button id="btnUnlocks" class="grande">Modify Unlocks</button>
+        <div class="botoes">
+          <button id="btnAnalisar" class="primario grande">Analyze</button>
+          <button id="btnCopiarLink" class="grande">Copy Link</button>
+        </div>
+        <div class="botoes">
+          <button id="btnAleatoria">🎲 Seed aleatória</button>
+          <button id="btnSalvarSeed">💾 Salvar na biblioteca</button>
+        </div>
+      </div>
+      <p id="seedErro" class="erro" role="alert"></p>
+      <div id="resumoSeed" class="resumo"></div>
+    </section>
 
-  <section class="painel" id="desbloqueios">
+    <section class="painel output">
+      <h2>Output</h2>
+      <textarea id="outputText" readonly spellcheck="false" aria-label="Output da análise em texto"></textarea>
+      <div class="botoes">
+        <button id="btnDownload">Download</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="painel" id="desbloqueios" hidden>
     <h2>🔓 Desbloqueios do seu perfil</h2>
     <p class="explicacao">Desmarque os jokers e vouchers que você <strong>ainda não desbloqueou</strong> no seu perfil do Balatro. Fica salvo neste navegador. A geração respeita os bloqueios do jeito que o jogo faz: se o sorteio cai num item bloqueado, ele é redesenhado no mesmo lugar. Lendários podem vir de The Soul mesmo bloqueados, e voucher de tier 2 só aparece depois de comprar o tier 1 na run. Tags assumem edições/Blueprint já descobertos.</p>
     <p id="unlockCount" class="status"></p>
@@ -70,6 +91,16 @@
       <summary>Vouchers (32) — desmarque os bloqueados</summary>
       <div id="unlockVouchers" class="unlock-grid"></div>
     </details>
+  </section>
+
+  <section class="busca-cartas">
+    <label for="searchInput">Press enter to search (comma separated values, min length 4 char)</label>
+    <input id="searchInput" type="text" placeholder="Enter search terms (comma-separated)" autocomplete="off" spellcheck="false">
+    <p id="searchStatus" class="status"></p>
+  </section>
+
+  <section class="painel">
+    <div id="antes" class="antes"></div>
   </section>
 
   <section class="painel" id="ia">
@@ -128,9 +159,9 @@
 </main>
 
 <footer>
-  <p>Imolate v2 — projeto pessoal de estudo, implementação original inspirada no conceito de analisadores de seed. Balatro é marca de seus respectivos donos; este site não é afiliado. Motor de RNG exato (1.0.1o) implementado do zero; algoritmo do LuaJIT sob licença MIT. Não afiliado à LocalThunk/Playstack.</p>
+  <p><strong>Créditos:</strong> visual e conceito inspirados no <a href="https://spectralpack.github.io/TheSoul/" target="_blank" rel="noopener">The Soul</a>, analisador de seeds do <a href="https://github.com/SpectralPack" target="_blank" rel="noopener">SpectralPack</a> — obrigado por abrir o caminho da análise de seeds de Balatro. Este projeto é de fã, sem afiliação com o SpectralPack, com a LocalThunk ou com a Playstack; o código é original, sem cópia de código, imagens ou fontes do The Soul. Motor de RNG exato (1.0.1o) implementado do zero; algoritmo do LuaJIT sob licença MIT.</p>
 </footer>
 
-<script src="script.js?v=20261218b"></script>
+<script src="script.js?v=20261218c"></script>
 </body>
 </html>

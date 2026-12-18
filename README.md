@@ -23,3 +23,7 @@ A análise mostra a rota sem compras nem rerolls: cada pacote é hipotético e i
 - Conferência contra analisador público em 3 seeds: bosses e vouchers dos 8 antes batendo.
 
 Projeto pessoal de fã, sem afiliação com LocalThunk ou Playstack. Algoritmo do LuaJIT sob licença MIT, com atribuição no código.
+
+## Créditos
+
+Visual e conceito inspirados no [The Soul](https://spectralpack.github.io/TheSoul/), analisador de seeds do [SpectralPack](https://github.com/SpectralPack) — obrigado por abrir o caminho da análise de seeds de Balatro. Projeto de fã, sem afiliação com o SpectralPack, com a LocalThunk ou com a Playstack; o código é original, sem cópia de código, imagens ou fontes do The Soul. As cartas são tiles de texto desenhados em CSS, sem arte do jogo.
