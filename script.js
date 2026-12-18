@@ -624,6 +624,8 @@ function sheetSliceHtml(cell,cls){
   return `<span class="${cls}" role="img" style="background-image:url(&quot;${url}&quot;);${sheetSliceStyle(cell.sheet,cell.x,cell.y)}"></span>`;
 }
 function artFor(item){
+  const cell0=item&&item.key?atlasCellFor(item.key):null;
+  if(cell0&&cell0.sheet==="boosters")return sheetSliceHtml(cell0,"sheet-sprite");
   const url=item&&item.key?userSprites.get(item.key):null;
   if(url)return `<img class="user-sprite" src="${url}" alt="${esc(item.name||item.key)}">`;
   if(item&&(item.set==="Base"||item.set==="Enhanced")){
