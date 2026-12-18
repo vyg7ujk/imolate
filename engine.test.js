@@ -1,5 +1,5 @@
 "use strict";
-/* Testes do motor exato de seeds (Balatro 1.0.1o).
+/* Testes do motor exato de seeds (Balatro 1.0.1f).
    Vetores conferidos contra casos públicos conhecidos e contra
    o analisador The Soul (SpectralPack) na seed MAXPALAR. */
 const test = require("node:test");
@@ -38,4 +38,13 @@ test("MAXPALAR no Ghost Deck, ante 1 (conferido com o The Soul)", () => {
   assert.equal(ante1.voucher, "Hieroglyph");
   assert.deepEqual(ante1.tags, ["Rare Tag", "Foil Tag"]);
   assert.equal(fmtCard(ante1.queue[0]), "Flash Card");
+});
+
+test("MAXPALAR fila completa igual ao The Soul (Credit Card repete)", () => {
+  const ante1 = analyze("MAXPALAR", {...GHOST, cardsPerAnte:[15]})[0];
+  assert.deepEqual(ante1.queue.map(fmtCard), [
+    "Flash Card","Joker","Mad Joker","Runner","Golden Joker","Credit Card",
+    "Reserved Parking","Credit Card","Madness","Supernova","The Hierophant",
+    "Riff-raff","Smiley Face","Blackboard","The Empress"
+  ]);
 });
